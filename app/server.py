@@ -12,7 +12,9 @@ from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 
-from .engine import ASPECTS, MAX_SECONDS, Engine
+import os
+
+from .engine import ASPECTS, MAX_SECONDS, SIZES, SPEEDS, Engine
 from .presets import CAMERA_PRESETS, DEFAULT_NEGATIVE, STYLE_PRESETS, build_prompt
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -57,6 +59,8 @@ def _worker() -> None:
                 image_path=UPLOADS / job["image"] if job.get("image") else None,
                 out_path=OUT / f"{job_id}.mp4",
                 on_progress=progress,
+                speed=job["speed"],
+                size=job["size"],
             )
             job["status"] = "done"
             job["video"] = f"/outputs/{job_id}.mp4"
@@ -71,6 +75,9 @@ def _worker() -> None:
 
 
 threading.Thread(target=_worker, daemon=True).start()
+if os.environ.get("DRIFTCAM_PRELOAD", "1") == "1":
+    # Warm up the Turbo model in the background so the first clip starts right away.
+    threading.Thread(target=engine.preload, args=("turbo",), daemon=True).start()
 
 
 @app.get("/api/config")
@@ -96,10 +103,14 @@ async def generate(
     steps: int = Form(30),
     seed: str = Form(""),
     negative_prompt: str = Form(DEFAULT_NEGATIVE),
+    speed: str = Form("turbo"),
+    size: str = Form("preview"),
     image: UploadFile | None = File(None),
 ):
     if not prompt.strip():
         raise HTTPException(400, "Write a prompt first.")
+    if speed not in SPEEDS or size not in SIZES:
+        raise HTTPException(400, "Unknown speed or size.")
     if aspect not in ASPECTS:
         raise HTTPException(400, "Unknown aspect ratio.")
     seconds = min(max(seconds, 1.0), float(MAX_SECONDS))
@@ -124,6 +135,8 @@ async def generate(
         "aspect": aspect,
         "seconds": seconds,
         "steps": steps,
+        "speed": speed,
+        "size": size,
         "seed": int(seed) if seed.strip().lstrip("-").isdigit() else None,
         "image": image_name,
         "status": "queued",

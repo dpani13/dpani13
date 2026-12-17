@@ -15,6 +15,7 @@ model through Hugging Face `diffusers`.
 - 16:9, 9:16, 1:1 and 4:3 shapes, 2 seconds up to 1 minute. Videos longer than 4 s are made in parts that each continue from the last frame of the one before, then joined.
 - Gallery of everything you've made, with download and delete
 - Live progress bar while it renders
+- **Turbo** (default): a distilled 8-step model kept loaded on your GPU, plus a smaller **Preview** size, for fast drafts. Switch to **Quality** and **Full** size for final renders.
 
 ## What you need
 

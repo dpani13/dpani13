@@ -66,3 +66,6 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .card a, .card button { color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer; text-decoration: none; }
 .card a:hover, .card button:hover { color: var(--text); }
 .hint { display: block; margin-top: 6px; color: var(--accent-2); font-size: 11px; line-height: 1.4; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.seg button { background: none; border: 0; color: var(--muted); padding: 7px 4px; border-radius: 7px; font: inherit; font-size: 12px; cursor: pointer; }
+.seg button.on { background: var(--line); color: var(--text); }

@@ -42,6 +42,23 @@
         </div>
 
         <div class="row">
+          <div class="field">
+            <span>Speed</span>
+            <div class="seg" id="speedSeg">
+              <button type="button" data-v="turbo" class="on">⚡ Turbo</button>
+              <button type="button" data-v="quality">Quality</button>
+            </div>
+          </div>
+          <div class="field">
+            <span>Size</span>
+            <div class="seg" id="sizeSeg">
+              <button type="button" data-v="preview" class="on">Preview</button>
+              <button type="button" data-v="full">Full</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
           <label class="field">
             <span>Shape</span>
             <select id="aspect" name="aspect"></select>
@@ -55,7 +72,7 @@
 
         <details class="advanced">
           <summary>Advanced</summary>
-          <label class="field">
+          <label class="field" id="stepsField">
             <span>Quality steps <b id="stepsVal">30</b> <small>(more = slower, sharper)</small></span>
             <input type="range" id="steps" name="steps" min="10" max="50" step="5" value="30" />
           </label>

@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const state = { mode: "text", camera: "none", style: "none", file: null, polling: null };
+const state = { mode: "text", camera: "none", style: "none", speed: "turbo", size: "preview", file: null, polling: null };
 
 async function init() {
   const cfg = await fetch("/api/config").then((r) => r.json());
@@ -9,6 +9,7 @@ async function init() {
   $("negative").value = cfg.negative;
   if (cfg.max_seconds) $("seconds").max = cfg.max_seconds;
   updateLength();
+  $("stepsField").hidden = true;
 
   for (const c of cfg.camera) {
     const b = document.createElement("button");
@@ -38,6 +39,18 @@ function select(selector, el, fn) {
   document.querySelectorAll(selector).forEach((x) => x.classList.remove("sel"));
   el.classList.add("sel");
   fn();
+}
+
+for (const [segId, key] of [["speedSeg", "speed"], ["sizeSeg", "size"]]) {
+  $(segId).querySelectorAll("button").forEach((b) =>
+    b.addEventListener("click", () => {
+      $(segId).querySelectorAll("button").forEach((x) => x.classList.remove("on"));
+      b.classList.add("on");
+      state[key] = b.dataset.v;
+      $("stepsField").hidden = state.speed === "turbo";
+      updateLength();
+    })
+  );
 }
 
 document.querySelectorAll(".tab").forEach((t) =>
@@ -71,8 +84,10 @@ function updateLength() {
   const sec = +$("seconds").value;
   $("secondsVal").textContent = sec >= 60 ? "1 min" : sec + "s";
   const parts = sec <= 4 ? 1 : Math.ceil((sec - 4) / 4) + 1;
-  $("lengthHint").textContent =
-    parts > 1 ? `Long video: made in ${parts} parts that continue from each other. Takes roughly ${parts}× longer.` : "";
+  const hints = [];
+  if (parts > 1) hints.push(`Made in ${parts} parts that continue from each other.`);
+  if (state.speed === "quality") hints.push("Quality is several times slower than Turbo.");
+  $("lengthHint").textContent = hints.join(" ");
 }
 $("seconds").addEventListener("input", updateLength);
 $("steps").addEventListener("input", updateLength);
@@ -91,6 +106,8 @@ $("form").addEventListener("submit", async (e) => {
   fd.append("steps", $("steps").value);
   fd.append("seed", $("seed").value);
   fd.append("negative_prompt", $("negative").value);
+  fd.append("speed", state.speed);
+  fd.append("size", state.size);
   if (state.mode === "image" && state.file) fd.append("image", state.file);
 
   $("go").disabled = true;
