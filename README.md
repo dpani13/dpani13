@@ -56,3 +56,9 @@ app/engine.py    loads the model and renders clips
 app/presets.py   camera moves and looks
 app/web/         the interface (HTML/CSS/JS)
 ```
+
+## Website
+
+A landing page for Driftcam lives in `docs/index.html`. It is a single static
+file with no build step: open it in a browser, or turn on GitHub Pages
+(Settings → Pages → deploy from the `docs` folder) to host it.

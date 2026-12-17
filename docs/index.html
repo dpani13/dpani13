@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driftcam website</title>
+<meta name="claude:search" content="Landing website for Driftcam, a free AI video studio that runs on your own graphics card. Shows an animated viewfinder cycling through camera moves, a gallery of twelve camera moves and eight looks, how it works, system requirements, download steps and FAQ. Dark, warm orange and gold design like a film camera product page.">
+<meta name="description" content="Driftcam: a free AI video studio that runs on your own graphics card. Text to video and image to video with cinematic camera moves.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0d0b;--panel:#191714;--line:#2e2a24;--ink:#f3eee5;--muted:#a59d90;--acc:#ff8a3d;--gold:#ffd166;--deep:#1d140c}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(38px,6vw,64px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(30px,4vw,46px);font-weight:700;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700;line-height:1.25}
+p{margin:0}
+a{color:inherit}
+.band{padding-block:clamp(48px,7vw,104px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--muted);font-size:17px;max-width:62ch;margin-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;font-weight:600;text-decoration:none;border:1px solid var(--line);background:var(--panel)}
+.btn:hover{border-color:var(--muted)}
+.btn.main{border:0;color:#1a0f05;background:linear-gradient(90deg,var(--acc),var(--gold))}
+.btn.main:hover{filter:brightness(1.06)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:10;background:rgb(14 13 11/.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;padding:12px max(5vw,16px);max-width:none}
+.brand{display:flex;align-items:center;gap:10px;font:800 20px Sora,sans-serif;text-decoration:none}
+.links{display:flex;gap:22px;margin-left:auto;font-size:15px;color:var(--muted)}
+.links a{text-decoration:none}.links a:hover{color:var(--ink)}
+nav .btn{min-height:40px;padding:0 16px;font-size:14px}
+@media(max-width:760px){.links{display:none}nav .btn{margin-left:auto}}
+
+/* hero */
+.hero{background:radial-gradient(ellipse 80% 70% at 75% 40%,#3a1f0c 0%,var(--bg) 70%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,4vw,56px);align-items:center}
+@media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero h1 span{display:block;color:var(--gold)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.facts{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:28px;color:var(--muted);font-size:15px}
+.facts b{color:var(--ink);font-weight:600}
+
+/* viewfinder */
+.cam{background:#060505;border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 40px 80px -30px #000,0 0 0 1px #000 inset}
+.prompt{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;min-height:72px}
+.prompt i{font-style:normal;color:var(--acc);flex:none}
+.caret{display:inline-block;width:2px;height:1.1em;background:var(--gold);vertical-align:-3px;margin-left:1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.screen{position:relative;aspect-ratio:16/9;margin-top:12px;border-radius:10px;overflow:hidden;background:#000}
+.screen svg{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;inset:0;pointer-events:none;font:600 13px Inter,sans-serif;color:#fff}
+.hud .rec{position:absolute;top:12px;left:14px;display:flex;align-items:center;gap:6px}
+.hud .rec:before{content:"";width:9px;height:9px;border-radius:50%;background:#ff4d3d;animation:blink 1.2s steps(1) infinite}
+.hud .tag{position:absolute;top:10px;right:12px;background:rgb(0 0 0/.55);padding:4px 10px;border-radius:99px}
+.hud .corner{position:absolute;width:22px;height:22px;border:2px solid rgb(255 255 255/.7)}
+.c1{top:38px;left:14px;border-right:0!important;border-bottom:0!important}.c2{top:38px;right:14px;border-left:0!important;border-bottom:0!important}
+.c3{bottom:30px;left:14px;border-right:0!important;border-top:0!important}.c4{bottom:30px;right:14px;border-left:0!important;border-top:0!important}
+.hud .bar{position:absolute;left:14px;right:14px;bottom:12px;height:4px;background:rgb(255 255 255/.2);border-radius:9px;overflow:hidden}
+.hud .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--gold))}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ctrl span{font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.ctrl span.on{border-color:var(--acc);color:var(--ink);background:#2a1a0e}
+
+/* scene motion */
+.mv{transform-origin:50% 55%}
+.m-push_in{animation:push 6s ease-in-out infinite alternate}
+.m-pull_out{animation:pull 6s ease-in-out infinite alternate}
+.m-orbit{animation:orbit 7s ease-in-out infinite alternate}
+.m-crane_up{animation:craneUp 6s ease-in-out infinite alternate}
+.m-crane_down{animation:craneDown 6s ease-in-out infinite alternate}
+.m-pan_left{animation:panL 6s ease-in-out infinite alternate}
+.m-pan_right{animation:panR 6s ease-in-out infinite alternate}
+.m-tracking{animation:track 5s linear infinite}
+.m-handheld{animation:shake 2.4s ease-in-out infinite}
+.m-fpv{animation:fpv 3s ease-in infinite}
+.m-static,.m-none{animation:none;transform:scale(1.12)}
+@keyframes push{from{transform:scale(1.1)}to{transform:scale(1.55)}}
+@keyframes pull{from{transform:scale(1.6)}to{transform:scale(1.1)}}
+@keyframes orbit{from{transform:scale(1.35) translateX(-7%) rotate(-2deg)}to{transform:scale(1.35) translateX(7%) rotate(2deg)}}
+@keyframes craneUp{from{transform:scale(1.35) translateY(-10%)}to{transform:scale(1.35) translateY(10%)}}
+@keyframes craneDown{from{transform:scale(1.35) translateY(10%)}to{transform:scale(1.35) translateY(-10%)}}
+@keyframes panL{from{transform:scale(1.35) translateX(-11%)}to{transform:scale(1.35) translateX(11%)}}
+@keyframes panR{from{transform:scale(1.35) translateX(11%)}to{transform:scale(1.35) translateX(-11%)}}
+@keyframes track{from{transform:scale(1.3) translateX(10%)}to{transform:scale(1.3) translateX(-10%)}}
+@keyframes shake{0%,100%{transform:scale(1.2) translate(0,0) rotate(0)}25%{transform:scale(1.2) translate(1%,-.8%) rotate(.6deg)}50%{transform:scale(1.2) translate(-.6%,.9%) rotate(-.4deg)}75%{transform:scale(1.2) translate(-1%,-.4%) rotate(.3deg)}}
+@keyframes fpv{from{transform:scale(1.05) translateY(0)}to{transform:scale(2.3) translateY(4%)}}
+.boat{animation:bob 3s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-3px) rotate(2deg)}}
+.m-tracking .boat{animation:sail 5s linear infinite}
+@keyframes sail{from{transform:translateX(-140px)}to{transform:translateX(140px)}}
+
+/* moves gallery */
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:32px}
+.moves{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(160px,45%),1fr));gap:14px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;text-align:left;color:inherit;font:inherit;padding:0}
+.tile:hover,.tile.sel{border-color:var(--acc)}
+.tile .screen{margin:0;border-radius:0}
+.tile div.t{padding:12px 14px 14px}
+.tile h3{font-size:16px;display:flex;justify-content:space-between;gap:8px}
+.tile h3 small{color:var(--acc);font:600 18px Inter}
+.tile p{color:var(--muted);font-size:14px;margin-top:4px;line-height:1.45}
+
+/* looks */
+.looks{background:var(--deep)}
+.lookgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.lookgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.look .screen{margin:0;border-radius:12px;border:1px solid var(--line)}
+.look h3{font-size:16px;margin-top:10px}
+.look p{color:var(--muted);font-size:14px;line-height:1.45;margin-top:2px}
+.f-none{}
+.f-cinematic svg{filter:contrast(1.15) saturate(.9) sepia(.15)}
+.f-anime svg{filter:saturate(1.8) contrast(1.1) brightness(1.08)}
+.f-product svg{filter:brightness(1.25) saturate(.6) contrast(1.05)}
+.f-vintage svg{filter:sepia(.6) saturate(.8) contrast(.9) brightness(1.05)}
+.f-noir svg{filter:grayscale(1) contrast(1.6)}
+.f-dreamy svg{filter:saturate(.7) brightness(1.2) blur(1.2px)}
+.f-neon svg{filter:hue-rotate(200deg) saturate(2.2) contrast(1.2) brightness(.85)}
+.f-cinematic:after{content:"";position:absolute;inset:0;border-block:solid #000;border-width:9% 0}
+
+/* how */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,40px);margin-top:40px}
+@media(max-width:800px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step{border-top:2px solid var(--acc);padding-top:18px}
+.step b{font:800 44px Sora,sans-serif;color:var(--gold);display:block;line-height:1;margin-bottom:14px}
+.step p{color:var(--muted);margin-top:8px}
+
+/* compare */
+.why{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+@media(max-width:860px){.why{grid-template-columns:minmax(0,1fr)}}
+.bars{display:grid;gap:22px}
+.bar-row .lab{display:flex;justify-content:space-between;font-size:15px;margin-bottom:8px}
+.bar-row .lab b{font:700 22px Sora,sans-serif}
+.track{height:14px;background:var(--panel);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.track i{display:block;height:100%;background:#57514a;border-radius:99px}
+.bar-row.us .track i{background:linear-gradient(90deg,var(--acc),var(--gold))}
+.bar-row.us b{color:var(--gold)}
+.shapes{display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px;margin-top:24px}
+.shapes figure{margin:0;display:grid;gap:10px;justify-items:start}
+.shapes figure div{max-width:100%;border-radius:8px;border:2px solid var(--acc);background:linear-gradient(160deg,#3b1d4a,#e2683a 60%,#ffc76b)}
+.shapes figcaption{font-size:14px;color:var(--muted)}.shapes b{color:var(--ink)}
+.note{color:var(--muted);font-size:13px;margin-top:4px}
+.ticks{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:12px}
+.ticks li{display:flex;gap:12px}
+.ticks li:before{content:"";flex:none;width:20px;height:20px;margin-top:3px;border-radius:50%;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3 3 7-7' fill='none' stroke='%231a0f05' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E")}
+
+/* get */
+.get{background:linear-gradient(180deg,var(--bg),#22150a)}
+.getgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:36px}
+@media(max-width:860px){.getgrid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,30px)}
+.card ol{margin:14px 0 0;padding-left:22px;display:grid;gap:8px;color:var(--muted)}
+.card ol b{color:var(--ink)}
+.code{display:flex;align-items:center;gap:10px;background:#0a0908;border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 14px;margin-top:14px}
+.code code{flex:1;font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--gold)}
+.copy{min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 13px Inter;cursor:pointer}
+.req{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+@media(max-width:860px){.req{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.req div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.req b{display:block;font:700 26px Sora,sans-serif;color:var(--gold)}
+.req span{color:var(--muted);font-size:14px}
+
+/* faq */
+.faq>div{max-width:820px}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{cursor:pointer;font:600 18px Sora,sans-serif;list-style:none;display:flex;justify-content:space-between;gap:16px;min-height:28px}
+summary:after{content:"+";color:var(--acc);font-size:24px;line-height:1}
+details[open] summary:after{content:"–"}
+details p{color:var(--muted);margin-top:10px}
+
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
+
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Driftcam home">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="none" stroke="#ff8a3d" stroke-width="2.5"/><path d="M14 2a12 12 0 0 1 0 24z" fill="#ff8a3d"/><circle cx="14" cy="14" r="4" fill="#ffd166"/></svg>
+      Driftcam
+    </a>
+    <div class="links">
+      <a href="#moves">Camera moves</a>
+      <a href="#looks">Looks</a>
+      <a href="#how">How it works</a>
+      <a href="#get">Download</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a class="btn main" href="#get">Get Driftcam</a>
+  </div>
+</nav>
+
+<header class="hero band" id="top">
+  <div class="wrap">
+    <div>
+      <h1>Direct AI video. <span>On your own GPU.</span></h1>
+      <p class="lede">Type a shot or drop in a photo, pick a camera move and a look, and Driftcam renders the clip on your graphics card. No account, no credits, no per-clip cost.</p>
+      <div class="cta">
+        <a class="btn main" href="#get">Download free</a>
+        <a class="btn" href="https://github.com/dpani13/dpani13">View on GitHub</a>
+      </div>
+      <div class="facts">
+        <span><b>12</b> camera moves</span>
+        <span><b>8</b> looks</span>
+        <span><b>2 s – 60 s</b> clips</span>
+        <span><b>Text</b> or <b>photo</b> to video</span>
+      </div>
+    </div>
+
+    <div class="cam" aria-label="Animated preview of Driftcam rendering a clip">
+      <div class="prompt"><i>✦</i><div><span id="typed"></span><span class="caret"></span></div></div>
+      <div class="screen" id="heroScreen"></div>
+      <div class="ctrl" id="heroCtrl"></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="moves">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h2>Twelve camera moves, one click each</h2>
+        <p class="lede">Each move adds film-crew direction to your prompt, so the model knows how the camera should travel. Tap one to put it in the viewfinder above.</p>
+      </div>
+    </div>
+    <div class="moves" id="moveGrid"></div>
+  </div>
+</section>
+
+<section class="band looks" id="looks">
+  <div class="wrap">
+    <h2>Eight looks to set the mood</h2>
+    <p class="lede">From anamorphic cinema to hand-drawn anime. Stack any look with any camera move.</p>
+    <div class="lookgrid" id="lookGrid" style="margin-top:36px"></div>
+    <p class="note" style="margin-top:18px">Previews are illustrations of each look, not real Driftcam output.</p>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>From idea to clip in three steps</h2>
+    <div class="steps">
+      <div class="step"><b>1</b><h3>Describe the shot</h3><p>Write it like a film shot: subject, action, setting, light. Or switch to Image → Video and animate a photo you already have.</p></div>
+      <div class="step"><b>2</b><h3>Direct the camera</h3><p>Choose a move, a look, a shape (16:9, 9:16, 1:1, 4:3) and a length. Turbo and Preview give fast drafts; Quality and Full for the final take.</p></div>
+      <div class="step"><b>3</b><h3>Render and keep it</h3><p>Watch the live progress bar. Clips longer than 4 s are built in parts that flow into each other, then land in your gallery to play or download.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap why">
+    <div>
+      <h2>Your clips, your card, your files</h2>
+      <p class="lede">Cloud video tools charge per generation and keep your work on their servers. Driftcam runs the open LTX-Video model locally, so you can render as many takes as you like.</p>
+      <ul class="ticks">
+        <li>Nothing leaves your computer: prompts, photos and clips stay in local folders.</li>
+        <li>No API keys or subscriptions. The model downloads once (about 10 GB).</li>
+        <li>Repeat a result with a fixed seed, then tweak the prompt.</li>
+        <li>Swap in another LTX-Video model with one setting.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Every shape, 2 to 60 seconds</h3>
+      <div class="shapes" id="shapes"></div>
+      <p class="note" style="margin-top:18px">Long clips are made in 4-second parts that continue from each other, so they fit in 8 GB of video memory.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band get" id="get">
+  <div class="wrap">
+    <h2>Get Driftcam</h2>
+    <p class="lede">Free and open source. The first launch installs everything; your first clip downloads the model, so give it a while. After that it opens at localhost:8000.</p>
+
+    <div class="getgrid">
+      <div class="card">
+        <h3>Windows</h3>
+        <ol>
+          <li>Download the project as a <b>ZIP</b> and unzip it.</li>
+          <li>Double-click <b>start.bat</b>.</li>
+          <li>Your browser opens Driftcam when it's ready.</li>
+        </ol>
+        <div class="cta" style="margin-top:18px"><a class="btn main" href="https://github.com/dpani13/dpani13/archive/HEAD.zip">Download ZIP</a></div>
+      </div>
+      <div class="card">
+        <h3>Linux and macOS</h3>
+        <ol>
+          <li>Clone the repository.</li>
+          <li>Run the launcher from the project folder.</li>
+          <li>Open localhost:8000 in your browser.</li>
+        </ol>
+        <div class="code"><code id="cmd1">git clone https://github.com/dpani13/dpani13 driftcam &amp;&amp; cd driftcam &amp;&amp; ./start.sh</code><button class="copy" data-for="cmd1" type="button">Copy</button></div>
+        <div class="code"><code id="cmd2">./start.sh demo</code><button class="copy" data-for="cmd2" type="button">Copy</button></div>
+        <p class="note" style="margin-top:8px">Demo mode tries the interface without a GPU, using placeholder clips.</p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:40px">What you need</h3>
+    <div class="req">
+      <div><b>NVIDIA</b><span>Graphics card with up-to-date drivers</span></div>
+      <div><b>12 GB+</b><span>Video memory recommended; under 22 GB uses a memory-saving mode</span></div>
+      <div><b>Python 3.12</b><span>3.11 and 3.13 also work on Windows</span></div>
+      <div><b>15 GB</b><span>Free disk space, including the model</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap faq">
+    <h2>Questions</h2>
+    <div style="margin-top:20px">
+      <details><summary>Is it really free?</summary><p>Yes. Driftcam and the LTX-Video model are free to download, and rendering happens on your own hardware, so there are no credits or subscriptions.</p></details>
+      <details><summary>How long does a clip take?</summary><p>On an RTX 4090, a 4-second clip at 30 quality steps takes roughly a minute. Turbo mode with Preview size is much faster; slower cards take longer.</p></details>
+      <details><summary>Can I animate my own photos?</summary><p>Yes. Switch to Image → Video, drop in a PNG, JPEG or WebP, describe the motion and choose a camera move.</p></details>
+      <details><summary>How long can videos be?</summary><p>From 2 seconds up to a minute. Anything over 4 seconds is made in parts that each continue from the last frame of the one before, then joined, so it fits in 8 GB of video memory.</p></details>
+      <details><summary>Does it work without an NVIDIA card?</summary><p>Rendering needs an NVIDIA GPU. Run <code>start.bat demo</code> or <code>./start.sh demo</code> to explore the interface on any computer.</p></details>
+      <details><summary>Where do my clips go?</summary><p>Finished clips are saved in the <code>outputs</code> folder and uploaded photos in <code>uploads</code>, inside the Driftcam folder.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:28px">
+  <div class="wrap">
+    <a class="brand" href="#top" style="font-size:17px">Driftcam</a>
+    <span>Free local AI video. Powered by the open LTX-Video model.</span>
+    <a href="https://github.com/dpani13/dpani13">GitHub</a>
+  </div>
+</footer>
+
+<script>
+{
+const MOVES = [
+  ["push_in","Push In","⇥","Slow dolly toward the subject."],
+  ["pull_out","Pull Out","⇤","Draw back to reveal the world around."],
+  ["orbit","Orbit","↻","Circle the subject in a smooth arc."],
+  ["crane_up","Crane Up","⤒","Rise up in a sweeping crane shot."],
+  ["crane_down","Crane Down","⤓","Descend from above onto the scene."],
+  ["pan_left","Pan Left","←","Turn the camera slowly to the left."],
+  ["pan_right","Pan Right","→","Turn the camera slowly to the right."],
+  ["tracking","Tracking","⇉","Travel alongside a moving subject."],
+  ["handheld","Handheld","≈","Subtle, natural documentary shake."],
+  ["fpv","FPV Dive","➶","Fast first-person drone flight."],
+  ["static","Locked Off","■","Tripod-still; only the subject moves."],
+  ["none","Free","✦","Let the model decide the motion."]
+];
+const LOOKS = [
+  ["none","Natural","True-to-life colour."],
+  ["cinematic","Cinematic","Anamorphic, shallow focus, grain."],
+  ["anime","Anime","Vibrant hand-drawn colour."],
+  ["product","Product Ad","Clean studio light, glossy."],
+  ["vintage","Vintage 16mm","Warm, faded, light leaks."],
+  ["noir","Noir","Black and white, hard shadow."],
+  ["dreamy","Dreamy","Pastel haze, slow motion."],
+  ["neon","Neon Night","Cyan and magenta glow."]
+];
+const PROMPTS = [
+  ["A lone sailboat drifts across a calm sea at sunrise, golden mist over the water","push_in","Cinematic"],
+  ["Red cliffs above a glassy bay, a small boat heading out at dawn","orbit","Vintage 16mm"],
+  ["Sun rising behind layered mountains, warm light on the waves","crane_up","Natural"],
+  ["A white sail crosses the frame on a still morning sea","tracking","Dreamy"],
+  ["Diving low over the ocean toward the rising sun","fpv","Cinematic"]
+];
+
+let n = 0;
+const scene = () => { n++; return `
+<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <defs>
+  <linearGradient id="sk${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b1d4a"/><stop offset=".55" stop-color="#e2683a"/><stop offset="1" stop-color="#ffc76b"/></linearGradient>
+  <linearGradient id="sea${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c25a3a"/><stop offset="1" stop-color="#2a1630"/></linearGradient>
+  <radialGradient id="sun${n}"><stop offset="0" stop-color="#fff6d6"/><stop offset=".45" stop-color="#ffd166"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
+ </defs>
+ <g class="mv">
+  <rect x="-80" y="-60" width="480" height="300" fill="url(#sk${n})"/>
+  <circle cx="200" cy="104" r="46" fill="url(#sun${n})"/>
+  <circle cx="200" cy="104" r="17" fill="#fff1c9"/>
+  <path d="M-80 112 L-20 78 L30 96 L80 64 L130 98 L170 86 L210 112Z" fill="#a8476a" opacity=".7"/>
+  <path d="M120 112 L190 82 L240 100 L290 70 L350 96 L400 112Z" fill="#8a3a63" opacity=".8"/>
+  <path d="M-80 112 L0 92 L60 104 L110 90 L150 112Z" fill="#5d2850"/>
+  <path d="M250 112 L300 88 L340 98 L400 86 L400 112Z" fill="#5d2850"/>
+  <rect x="-80" y="111" width="480" height="130" fill="url(#sea${n})"/>
+  <path d="M170 113h60M180 119h40M188 125h24M194 131h12" stroke="#ffe2a0" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+  <path d="M-80 140q20-3 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0" stroke="#e98a5a" stroke-width="1" fill="none" opacity=".4"/>
+  <g class="boat">
+   <path d="M128 126 L160 126 L154 133 L134 133Z" fill="#1b1020"/>
+   <path d="M144 124 L144 92 L163 123Z" fill="#fff4e0"/>
+   <path d="M144 92 L144 124 L130 122Z" fill="#f0c9a3"/>
+   <path d="M144 92 L144 124 L163 123Z" fill="#000" opacity=".12"/>
+   <rect x="143" y="90" width="1.6" height="36" fill="#1b1020"/>
+  </g>
+  <path d="M-80 160 L60 150 L140 168 L-80 200Z" fill="#160b18" opacity=".85"/>
+ </g>
+</svg>`; };
+
+const hud = `<div class="hud"><span class="rec">REC</span><span class="tag" id="heroTag"></span><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span><span class="bar"><i id="heroBar"></i></span></div>`;
+
+const heroScreen = document.getElementById("heroScreen");
+const heroCtrl = document.getElementById("heroCtrl");
+const typed = document.getElementById("typed");
+
+const setHero = (move, look, lookName) => {
+  heroScreen.className = "screen f-" + look;
+  heroScreen.innerHTML = scene() + hud;
+  heroScreen.querySelector(".mv").classList.add("m-" + move);
+  const m = MOVES.find(x => x[0] === move);
+  document.getElementById("heroTag").textContent = m[1] + " · " + lookName;
+  heroCtrl.innerHTML = [["16:9",1],["4 s",1],["Turbo",1],[m[1],1],[lookName,1]]
+    .map(([t]) => `<span class="on">${t}</span>`).join("");
+  const bar = document.getElementById("heroBar");
+  bar.animate([{width:"0%"},{width:"100%"}],{duration:6500,easing:"linear",fill:"forwards"});
+};
+
+const lookId = name => (LOOKS.find(l => l[1] === name) || LOOKS[0])[0];
+
+let pi = 0, timer = null, locked = false;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const play = () => {
+  const [text, move, lookName] = PROMPTS[pi % PROMPTS.length];
+  pi++;
+  setHero(move, lookId(lookName), lookName);
+  if (reduce) { typed.textContent = text; }
+  else {
+    let i = 0;
+    typed.textContent = "";
+    const tick = () => { typed.textContent = text.slice(0, ++i); if (i < text.length) timer = setTimeout(tick, 28); };
+    tick();
+  }
+  if (!locked && !reduce) setTimeout(() => { if (!locked) play(); }, 7000);
+};
+
+document.getElementById("moveGrid").innerHTML = MOVES.map(([id, name, ic, d]) => `
+  <button class="tile" type="button" data-move="${id}" id="move-${id}">
+    <div class="screen">${scene()}</div>
+    <div class="t"><h3>${name}<small aria-hidden="true">${ic}</small></h3><p>${d}</p></div>
+  </button>`).join("");
+document.querySelectorAll("#moveGrid .mv").forEach((g, i) => g.classList.add("m-" + MOVES[i][0]));
+
+document.getElementById("lookGrid").innerHTML = LOOKS.map(([id, name, d]) => `
+  <div class="look"><div class="screen f-${id}">${scene()}</div><h3>${name}</h3><p>${d}</p></div>`).join("");
+document.querySelectorAll("#lookGrid .mv").forEach(g => g.classList.add("m-static"));
+
+document.getElementById("moveGrid").addEventListener("click", e => {
+  const t = e.target.closest(".tile");
+  if (!t) return;
+  locked = true;
+  clearTimeout(timer);
+  document.querySelectorAll(".tile.sel").forEach(x => x.classList.remove("sel"));
+  t.classList.add("sel");
+  const m = MOVES.find(x => x[0] === t.dataset.move);
+  typed.textContent = "A lone sailboat drifts across a calm sea at sunrise, golden mist over the water";
+  setHero(m[0], "cinematic", "Cinematic");
+  document.getElementById("top").scrollIntoView({behavior: reduce ? "auto" : "smooth"});
+});
+
+document.getElementById("shapes").innerHTML = [["16:9","Widescreen",16,9],["9:16","Vertical",9,16],["1:1","Square",1,1],["4:3","Classic",4,3]]
+  .map(([r, l, w, h]) => `<figure><div style="aspect-ratio:${w}/${h};height:${h >= w ? 120 : Math.round(120 * h / w)}px"></div><figcaption><b>${r}</b> ${l}</figcaption></figure>`).join("");
+
+document.querySelectorAll(".copy").forEach(b => b.addEventListener("click", async () => {
+  const txt = document.getElementById(b.dataset.for).textContent;
+  try { await navigator.clipboard.writeText(txt); b.textContent = "Copied"; }
+  catch { b.textContent = "Select and copy"; }
+  setTimeout(() => b.textContent = "Copy", 1800);
+}));
+
+play();
+}
+</script>
+</body>
+</html>
