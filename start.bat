@@ -51,6 +51,8 @@ goto launch
 
 :run
 call .venv\Scripts\activate.bat
+REM Pick up any packages added since the last run (quick when nothing changed).
+pip install -q -r requirements.txt
 
 :launch
 start "" http://localhost:8000

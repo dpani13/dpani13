@@ -10,6 +10,7 @@ if [ ! -d .venv ]; then
   pip install -r requirements.txt
 else
   . .venv/bin/activate
+  pip install -q -r requirements.txt
 fi
 [ "$1" = "demo" ] && export DRIFTCAM_DEMO=1
 echo "Open http://localhost:8000 in your browser"
