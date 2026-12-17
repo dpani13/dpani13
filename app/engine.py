@@ -67,7 +67,20 @@ class Engine:
         vram_gb = props.total_memory / 1024**3
         dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
 
-        pipe = LTXConditionPipeline.from_pretrained(MODEL_ID, torch_dtype=dtype)
+        try:
+            pipe = LTXConditionPipeline.from_pretrained(MODEL_ID, torch_dtype=dtype)
+        except (ValueError, ImportError, OSError) as e:
+            # Some setups can't convert the model's SentencePiece tokenizer and
+            # transformers falls back to a misleading "tiktoken is required" error.
+            # T5 v1.1 shares its vocabulary with the original T5, whose repo ships a
+            # ready-made tokenizer.json, so load that one instead.
+            if "tiktoken" not in str(e) and "SentencePiece" not in str(e):
+                raise
+            print(f"[driftcam] Tokenizer conversion failed ({e}); using the prebuilt T5 tokenizer.")
+            from transformers import T5TokenizerFast
+
+            tokenizer = T5TokenizerFast.from_pretrained("google-t5/t5-base", model_max_length=512)
+            pipe = LTXConditionPipeline.from_pretrained(MODEL_ID, tokenizer=tokenizer, torch_dtype=dtype)
         if vram_gb >= 22:
             pipe.to("cuda")
             mode = "full GPU"
