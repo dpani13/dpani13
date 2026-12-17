@@ -12,7 +12,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 
-from .engine import ASPECTS, Engine
+from .engine import ASPECTS, MAX_SECONDS, Engine
 from .presets import CAMERA_PRESETS, DEFAULT_NEGATIVE, STYLE_PRESETS, build_prompt
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -81,6 +81,7 @@ def config():
         "aspects": list(ASPECTS.keys()),
         "negative": DEFAULT_NEGATIVE,
         "demo": engine.demo,
+        "max_seconds": MAX_SECONDS,
         "device": engine.device_info,
     }
 
@@ -101,7 +102,7 @@ async def generate(
         raise HTTPException(400, "Write a prompt first.")
     if aspect not in ASPECTS:
         raise HTTPException(400, "Unknown aspect ratio.")
-    seconds = min(max(seconds, 1.0), 10.0)
+    seconds = min(max(seconds, 1.0), float(MAX_SECONDS))
     steps = min(max(steps, 8), 60)
     job_id = uuid.uuid4().hex[:12]
 

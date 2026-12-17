@@ -65,3 +65,4 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .card .actions { display: flex; gap: 8px; }
 .card a, .card button { color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer; text-decoration: none; }
 .card a:hover, .card button:hover { color: var(--text); }
+.hint { display: block; margin-top: 6px; color: var(--accent-2); font-size: 11px; line-height: 1.4; }

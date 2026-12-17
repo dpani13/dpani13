@@ -28,6 +28,9 @@ ASPECTS = {
     "4:3": (640, 480),
 }
 FPS = 24
+MAX_SECONDS = 60
+# Longest piece rendered in one pass (about 5 s); longer videos are chained.
+SEGMENT_FRAMES = 121
 
 
 def frames_for_seconds(seconds: float) -> int:
@@ -110,37 +113,74 @@ class Engine:
 
     def _real_clip(self, prompt, negative_prompt, width, height, num_frames,
                    steps, seed, image_path, out_path, on_progress):
-        import torch
-        from diffusers.utils import export_to_video
+        """Render one clip, or for long videos a chain of segments.
 
-        on_progress(0.02, "Loading model (first run downloads ~10 GB)…")
+        Each segment after the first starts from the last frame of the one
+        before it, so the shot carries on smoothly. Segments are then joined
+        into a single video.
+        """
+        import torch
+
+        on_progress(0.01, "Loading model (first run downloads the model)…")
         pipe = self._load()
 
-        def cb(_pipe, step, _t, kwargs):
-            on_progress(0.05 + 0.85 * (step + 1) / steps, f"Rendering step {step + 1}/{steps}")
-            return kwargs
+        if seed is None:
+            seed = int(torch.randint(0, 2**31 - 1, (1,)).item())
 
-        kwargs = dict(
-            prompt=prompt,
-            negative_prompt=negative_prompt,
-            width=width,
-            height=height,
-            num_frames=num_frames,
-            frame_rate=FPS,
-            num_inference_steps=steps,
-            callback_on_step_end=cb,
-        )
-        if seed is not None:
-            kwargs["generator"] = torch.Generator("cpu").manual_seed(seed)
+        # Split into segments the GPU can handle in one go.
+        segments = []
+        remaining = num_frames
+        first = True
+        while remaining > 0:
+            # Later segments repeat the previous last frame, so they need one extra frame.
+            want = remaining if first else remaining + 1
+            n = min(want, SEGMENT_FRAMES)
+            n = max(9, ((n - 1 + 7) // 8) * 8 + 1)  # round up to 8k+1
+            segments.append(n)
+            remaining -= n if first else n - 1
+            first = False
+
+        start_image = None
         if image_path is not None:
-            img = Image.open(image_path).convert("RGB")
-            img = _cover_resize(img, width, height)
-            kwargs["image"] = img
+            start_image = _cover_resize(Image.open(image_path).convert("RGB"), width, height)
 
-        on_progress(0.05, "Starting…")
-        frames = pipe(**kwargs).frames[0]
-        on_progress(0.95, "Saving video…")
-        export_to_video(frames, str(out_path), fps=FPS)
+        all_frames: list[np.ndarray] = []
+        total = len(segments)
+        for i, n in enumerate(segments):
+            label = f"Part {i + 1}/{total} · " if total > 1 else ""
+            base = 0.02 + 0.93 * i / total
+            span = 0.93 / total
+
+            def cb(_pipe, step, _t, kwargs, base=base, span=span, label=label):
+                on_progress(base + span * (step + 1) / steps,
+                            f"{label}Rendering step {step + 1}/{steps}")
+                return kwargs
+
+            kwargs = dict(
+                prompt=prompt,
+                negative_prompt=negative_prompt,
+                width=width,
+                height=height,
+                num_frames=n,
+                frame_rate=FPS,
+                num_inference_steps=steps,
+                callback_on_step_end=cb,
+                generator=torch.Generator("cpu").manual_seed(seed + i),
+            )
+            if start_image is not None:
+                kwargs["image"] = start_image
+
+            on_progress(base, f"{label}Starting…")
+            frames = pipe(**kwargs).frames[0]
+            arrays = [np.asarray(f.convert("RGB")) for f in frames]
+            # Drop the repeated first frame on continuation segments.
+            all_frames.extend(arrays if i == 0 else arrays[1:])
+            start_image = frames[-1].convert("RGB")
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+
+        on_progress(0.96, "Saving video…")
+        write_mp4(all_frames, out_path)
         on_progress(1.0, "Done")
 
     def _demo_clip(self, prompt, width, height, num_frames, image_path,

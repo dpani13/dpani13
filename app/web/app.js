@@ -7,6 +7,8 @@ async function init() {
   dev.textContent = cfg.demo ? "Demo mode · no AI model" : cfg.device;
   if (cfg.demo) dev.classList.add("demo");
   $("negative").value = cfg.negative;
+  if (cfg.max_seconds) $("seconds").max = cfg.max_seconds;
+  updateLength();
 
   for (const c of cfg.camera) {
     const b = document.createElement("button");
@@ -65,7 +67,15 @@ drop.addEventListener("drop", (e) => {
   setFile(e.dataTransfer.files[0]);
 });
 
-$("seconds").addEventListener("input", (e) => ($("secondsVal").textContent = e.target.value + "s"));
+function updateLength() {
+  const sec = +$("seconds").value;
+  $("secondsVal").textContent = sec >= 60 ? "1 min" : sec + "s";
+  const parts = sec <= 5 ? 1 : Math.ceil((sec - 5) / 5) + 1;
+  $("lengthHint").textContent =
+    parts > 1 ? `Long video: made in ${parts} parts that continue from each other. Takes roughly ${parts}× longer.` : "";
+}
+$("seconds").addEventListener("input", updateLength);
+$("steps").addEventListener("input", updateLength);
 $("steps").addEventListener("input", (e) => ($("stepsVal").textContent = e.target.value));
 
 $("form").addEventListener("submit", async (e) => {

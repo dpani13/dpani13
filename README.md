@@ -12,7 +12,7 @@ model through Hugging Face `diffusers`.
 - **Text → Video** and **Image → Video** (animate a photo)
 - **12 camera moves**: push in, pull out, orbit, crane up/down, pans, tracking, handheld, FPV dive, locked off
 - **8 looks**: cinematic, anime, product ad, vintage 16mm, noir, dreamy, neon night
-- 16:9, 9:16, 1:1 and 4:3 shapes, 2 to 8 second clips
+- 16:9, 9:16, 1:1 and 4:3 shapes, 2 seconds up to 1 minute. Videos longer than 5 s are made in parts that each continue from the last frame of the one before, then joined.
 - Gallery of everything you've made, with download and delete
 - Live progress bar while it renders
 
