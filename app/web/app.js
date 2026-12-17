@@ -70,7 +70,7 @@ drop.addEventListener("drop", (e) => {
 function updateLength() {
   const sec = +$("seconds").value;
   $("secondsVal").textContent = sec >= 60 ? "1 min" : sec + "s";
-  const parts = sec <= 5 ? 1 : Math.ceil((sec - 5) / 5) + 1;
+  const parts = sec <= 4 ? 1 : Math.ceil((sec - 4) / 4) + 1;
   $("lengthHint").textContent =
     parts > 1 ? `Long video: made in ${parts} parts that continue from each other. Takes roughly ${parts}× longer.` : "";
 }

@@ -29,8 +29,8 @@ ASPECTS = {
 }
 FPS = 24
 MAX_SECONDS = 60
-# Longest piece rendered in one pass (about 5 s); longer videos are chained.
-SEGMENT_FRAMES = 121
+# Longest piece rendered in one pass (about 4 s, sized to fit 8 GB GPUs); longer videos are chained.
+SEGMENT_FRAMES = 97
 
 
 def frames_for_seconds(seconds: float) -> int:
