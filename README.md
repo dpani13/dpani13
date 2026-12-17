@@ -20,7 +20,7 @@ model through Hugging Face `diffusers`.
 
 - An NVIDIA graphics card. 12 GB of video memory or more is recommended (RTX 3060 12GB, 4070, 4080, 4090, 5080, 5090…).
   Cards with less than 22 GB use a memory-saving mode automatically; it's a bit slower.
-- [Python 3.10–3.12](https://www.python.org/downloads/) (tick "Add Python to PATH" on Windows)
+- [Python 3.12](https://www.python.org/downloads/release/python-3120/). Newer versions such as 3.14/3.15 may not have GPU builds of PyTorch yet. On Windows `start.bat` picks 3.12, 3.13 or 3.11 automatically if installed.
 - About 15 GB of free disk space (the model downloads once, ~10 GB)
 - Up-to-date NVIDIA drivers
 
