@@ -37,9 +37,9 @@ DEFAULTS = {
     "max_posts_per_day": 6,
     "youtube": {"enabled": False, "privacy": "public"},
     "instagram": {"enabled": False, "user_id": "", "access_token": "",
-                  "graph_host": "graph.facebook.com", "api_version": "v21.0"},
+                  "graph_host": "graph.instagram.com", "api_version": "v21.0"},
     "tiktok": {"enabled": False, "client_key": "", "client_secret": "",
-               "mode": "direct"},   # "direct" posts, "inbox" sends to your TikTok drafts
+               "mode": "inbox"},    # "inbox" sends to your TikTok drafts; "direct" posts (needs an audited app)
 
     # Optional: a Discord webhook that pings you with every clip
     "discord_webhook": "",

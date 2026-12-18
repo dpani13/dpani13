@@ -33,8 +33,9 @@ class Detector:
         base = self.baseline if self.baseline is not None else rate
         spiking = (rate >= c["min_messages_per_second"] and rate >= base * c["spike_multiplier"]
                    and hype >= len(self.msgs) * 0.25) or clip_calls >= c["clip_calls"]
-        if not spiking:  # only learn "normal" from normal chat; ~5 minute average
-            self.baseline = rate if self.baseline is None else self.baseline * 0.997 + rate * 0.003
+        if not spiking:  # only learn "normal" from normal chat: quickly at first, then a ~5 minute average
+            a = 0.1 if t - self.start < c["warmup_seconds"] else 0.003
+            self.baseline = rate if self.baseline is None else self.baseline * (1 - a) + rate * a
 
         if (spiking and t - self.start >= c["warmup_seconds"]
                 and t - self.last_fire >= c["cooldown_seconds"]):

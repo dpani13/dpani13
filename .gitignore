@@ -5,3 +5,5 @@ venv/
 outputs/
 uploads/
 .env
+clipper_data/
+.venv-clipper/

@@ -9,10 +9,10 @@ SEGMENT = 4  # seconds per piece
 
 
 class Recorder:
-    def __init__(self, source_args, folder: Path, keep_minutes=4):
+    def __init__(self, source_args, folder: Path, keep_minutes=4, codec_args=("-c", "copy")):
         """source_args: ffmpeg input arguments, e.g. ['-i', 'https://.../master.m3u8']."""
         self.source_args, self.dir, self.keep = source_args, Path(folder), keep_minutes * 60
-        self.proc, self.started = None, None
+        self.proc, self.started, self.codec_args = None, None, list(codec_args)
 
     def start(self):
         if self.dir.exists():
@@ -21,9 +21,8 @@ class Recorder:
         self.started = time.time()
         self.proc = subprocess.Popen(
             ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-             "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "10",
              *self.source_args,
-             "-map", "0:v:0?", "-map", "0:a:0?", "-c", "copy",
+             "-map", "0:v:0?", "-map", "0:a:0?", *self.codec_args,
              "-f", "segment", "-segment_time", str(SEGMENT), "-reset_timestamps", "1",
              "-segment_list", "list.csv", "-segment_list_type", "csv",
              "seg%06d.ts"],

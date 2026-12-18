@@ -1,0 +1,8 @@
+# Clipper: watches Kick streams, clips hype moments, posts them
+curl_cffi>=0.7
+websockets>=12
+requests>=2.31
+google-api-python-client>=2.120
+google-auth-oauthlib>=1.2
+# Captions (optional but recommended; downloads a speech model on first use)
+faster-whisper>=1.0
