@@ -1,5 +1,9 @@
 # Driftcam
 
+> Also in this repo: **Clipper**, which watches Kick streamers live, clips the moments
+> chat goes wild, and posts them to YouTube Shorts, Instagram Reels and TikTok.
+> See [CLIPPER.md](CLIPPER.md).
+
 A free, local AI video studio. Type a prompt (or drop in a photo), pick a camera
 move and a look, and Driftcam renders a short clip **on your own graphics card**.
 No API keys, no subscriptions, no per-clip cost.
