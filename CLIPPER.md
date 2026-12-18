@@ -101,7 +101,7 @@ Everything is in `clipper_data\config.json`:
 
 ```
 clipper/detector.py      spots moments from chat speed
-clipper/kick.py          live status, stream address, live chat
+clipper/kick.py          live status, stream address, live chat (follows whichever chat server Kick hands out)
 clipper/recorder.py      keeps the last few minutes of the stream on disk
 clipper/editor.py        vertical crop, captions, title
 clipper/uploaders/       YouTube, Instagram, TikTok

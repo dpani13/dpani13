@@ -118,7 +118,7 @@ async def watch(cfg, slug):
                                cfg["clip"]["buffer_minutes"]).start()
                 det = Detector(cfg["detector"])
                 stop = asyncio.Event()
-                chat_task = asyncio.create_task(kick.chat(info["chatroom_id"], det.add, stop))
+                chat_task = asyncio.create_task(kick.chat(info["channel_id"], info["chatroom_id"], det.add, stop))
             elif info and not info["live"] and rec:
                 print(f"[{slug}] went offline")
                 rec.stop()
