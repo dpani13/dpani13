@@ -42,6 +42,57 @@ Linux / macOS: `./start.sh` (or `./start.sh test`).
 Your computer has to be on and the window open while the streams are live.
 Recording uses very little CPU. Cutting a clip takes roughly 10 to 30 seconds.
 
+## YouTube posting
+
+Each new clip's vertical version can go straight to your channel as a Short,
+with a title picked from what chat was spamming (😂, 😳 or 🔥 style) and a
+credit link to the streamer's Kick channel. This uses YouTube's official
+upload system, which is free.
+
+### One-time setup (about 10 minutes)
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com/), sign in with
+   the Google account that owns your YouTube channel, and **create a project**
+   (any name, e.g. "Kick Clipper").
+2. Open **APIs & Services → Library**, search **YouTube Data API v3**, click **Enable**.
+3. Open **Google Auth Platform** (called "OAuth consent screen" on some accounts):
+   - Click **Get started**, fill in an app name and your email, and pick **External**.
+   - Under **Audience**, click **Publish app** so it's "In production". If you leave it
+     in "Testing", Google signs you out every 7 days.
+4. Go to **Clients → Create client**, choose **Desktop app**, create it and
+   **download the JSON** file.
+5. Rename that file to `client_secret.json` and put it in this `clipper` folder.
+6. Run `start.bat youtube` from a Command Prompt in this folder. A browser opens.
+   Pick your channel and allow it. You'll see "Google hasn't verified this app".
+   That's expected because it's your own app: click **Advanced → Go to ... (unsafe)**.
+
+After that, `start.bat` posts new clips automatically.
+
+### Going public
+
+YouTube keeps every video uploaded by a new, unverified app **private**, even
+when the clipper asks for public. The clipper notices this and says so in the window.
+To lift it, request YouTube's free review with the
+[YouTube API audit form](https://support.google.com/youtube/contact/yt_api_form).
+Until it's approved, either switch videos to public in YouTube Studio, or use
+review mode (below).
+
+### Choosing what gets posted
+
+| `youtube_mode` | What happens |
+|---|---|
+| `"auto"` (default) | every new clip is uploaded right away |
+| `"review"` | clips wait. Run `start.bat review` to watch each one and press `y` to post, `e` to post with your own title, `n` to skip |
+| `"off"` | never post |
+
+Other settings: `youtube_privacy` (`"public"`, `"unlisted"`, `"private"`),
+`youtube_max_per_day` (default 10, which keeps you inside YouTube's free daily
+allowance), `youtube_title` (your own title, e.g. `"{Ch} WENT CRAZY 😂"`),
+`youtube_description` (`{channel}`, `{link}` and `{tags}` are filled in).
+
+If YouTube's daily allowance runs out, clips wait and post automatically later.
+Each clip's `info.json` records its YouTube link, or why it wasn't posted.
+
 ## Settings (`config.json`)
 
 | Setting | Default | What it does |
@@ -69,8 +120,7 @@ Change a setting, then close the window and start it again.
   it reads the chat by checking it every second instead, and says so in the
   window. Both work for spotting spikes.
 - The first clip with captions downloads the free speech model (about 500 MB, once).
-- Posting to YouTube, Instagram and TikTok comes next. For now, clips are saved
-  for you to review and post.
+- Instagram and TikTok posting come next.
 
 ## Files
 
@@ -81,5 +131,7 @@ kickclip/kick.py       Kick channel info and live chat
 kickclip/recorder.py   keeps the last few minutes of the stream on disk
 kickclip/detector.py   decides when a moment is clip-worthy
 kickclip/editor.py     cuts, makes the vertical version, adds captions
+kickclip/youtube.py    YouTube sign-in, titles and uploads
+kickclip/review.py     the review-before-posting screen
 kickclip/selftest.py   the fake-stream test
 ```

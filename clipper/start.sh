@@ -2,6 +2,8 @@
 # Kick auto-clipper launcher for Linux/macOS. First run installs everything.
 #   ./start.sh         watch the channels in config.json
 #   ./start.sh test    2-minute self-test with a fake stream
+#   ./start.sh youtube connect your YouTube channel (one time)
+#   ./start.sh review  look at new clips and choose which to post
 set -e
 cd "$(dirname "$0")"
 if [ ! -d .venv ]; then
@@ -14,4 +16,9 @@ else
   . .venv/bin/activate
   pip install -q -r requirements.txt
 fi
-if [ "$1" = "test" ]; then python run.py --test; else python run.py; fi
+case "$1" in
+  test) python run.py --test ;;
+  youtube) python run.py --youtube ;;
+  review) python run.py --review ;;
+  *) python run.py ;;
+esac

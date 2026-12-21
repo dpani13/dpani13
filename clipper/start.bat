@@ -2,6 +2,8 @@
 rem Kick auto-clipper launcher for Windows. First run installs everything.
 rem   start.bat          watch the channels in config.json
 rem   start.bat test     2-minute self-test with a fake stream
+rem   start.bat youtube  connect your YouTube channel (one time)
+rem   start.bat review   look at new clips and choose which to post
 cd /d "%~dp0"
 if exist .venv goto update
 
@@ -38,9 +40,9 @@ call .venv\Scripts\activate.bat
 pip install -q -r requirements.txt
 
 :run
-if /I "%~1"=="test" (
-  python run.py --test
-) else (
-  python run.py
-)
+if /I "%~1"=="test" ( python run.py --test & goto end )
+if /I "%~1"=="youtube" ( python run.py --youtube & goto end )
+if /I "%~1"=="review" ( python run.py --review & goto end )
+python run.py
+:end
 pause
