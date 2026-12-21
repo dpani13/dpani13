@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makam chazanut trainer</title>
+<meta name="claude:search" content="An interactive teacher for chazanut in the Middle Eastern makam system. Pick a makam such as Rast, Bayat, Sigah, Saba or Hijaz, hear its quarter-tone scale on a drawn ladder of notes, follow a step-by-step lesson, ask an AI hazzan questions, generate a practice melody for a prayer text, take an ear quiz and upload a recording to check your intonation. Like a cantorial ear-training and maqam theory app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#faf9f6,#0b1a1c);--ink:light-dark(#14201f,#e8efed);--mut:light-dark(#566462,#9db0ad);
+--panel:light-dark(#ffffff,#12272a);--line:light-dark(#dde2df,#24393c);
+--teal:light-dark(#0e4d52,#08363a);--tealink:#f4f7f5;--j1:light-dark(#c41e4a,#ff5a7f);--j2:light-dark(#18857c,#4cc9bb);
+--soft:light-dark(#eef3f1,#173033)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Frank Ruhl Libre",Georgia,serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:6px}h3{font-size:22px}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--teal);color:var(--tealink);padding-bottom:0}
+header p{margin:8px 0 18px;max-width:62ch;opacity:.9}
+.tabs{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:0}
+.tabs button{flex:none;scroll-snap-align:start;background:transparent;color:var(--tealink);border:0;border-radius:12px 12px 0 0;padding:10px 16px 12px;min-height:56px;font:inherit;cursor:pointer;text-align:start;line-height:1.2}
+.tabs button span{display:block;font-size:13px;opacity:.75}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs button:hover:not([aria-selected=true]){background:rgba(255,255,255,.1)}
+button,select,textarea,input{font:inherit;font-size:16px}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,label.file:focus-within{outline:3px solid var(--j1);outline-offset:2px}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.p{background:var(--j1);border-color:var(--j1);color:#fff}
+.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lab{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+#ladder{width:100%;height:500px;display:block;touch-action:manipulation}
+#ladder text{font-family:Rubik,system-ui,sans-serif}
+.fret{cursor:pointer}
+.big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.he{font-family:"Frank Ruhl Libre",serif;font-size:28px;color:var(--mut)}
+.mut{color:var(--mut)}.small{font-size:14px}
+.jins{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.jins b{font-weight:500;padding:4px 10px;border-radius:999px;color:#fff;font-size:14px}
+ol.steps{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+ol.steps li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start}
+ol.steps input{width:22px;height:22px;margin:3px 0 0;accent-color:var(--j1)}
+ol.steps strong{font-weight:600}
+ol.steps .act{grid-column:2}
+ol.steps li.done strong{text-decoration:line-through;text-decoration-color:var(--j1)}
+.meter{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:6px}.meter i{display:block;height:100%;background:var(--j1)}
+.alt{background:var(--soft)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+#chat{display:flex;flex-direction:column;gap:12px;max-height:520px;overflow-y:auto;padding:4px 2px 8px}
+.msg{padding:12px 14px;border-radius:12px;max-width:92%;white-space:normal}
+.msg.u{align-self:flex-end;background:var(--teal);color:var(--tealink)}
+.msg.a{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
+.msg p{margin:0 0 8px}.msg p:last-child{margin:0}.msg ul{margin:0 0 8px;padding-left:20px}
+.msg .src{font-size:14px;margin-top:6px}.msg .src a{color:var(--j2)}
+textarea{width:100%;min-height:76px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);resize:vertical}
+select{min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips button{min-height:40px;border-radius:999px;padding:6px 14px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font-size:15px}
+.chips button:hover{border-color:var(--j1)}
+.mel{display:grid;gap:12px;margin-top:14px}
+.line{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;border-top:1px solid var(--line);padding-top:12px}
+.line .heb{grid-column:2;font-family:"Frank Ruhl Libre",serif;font-size:20px;direction:rtl;text-align:right}
+.syls{display:flex;flex-wrap:wrap;gap:6px}
+.syl{display:flex;flex-direction:column;align-items:center;padding:4px 8px;border-radius:8px;background:var(--soft);min-width:44px}
+.syl small{font-size:13px;color:var(--mut)}
+.syl.hot{background:var(--j1);color:#fff}.syl.hot small{color:#fff}
+.quizopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.quizopts .ok{background:var(--j2);border-color:var(--j2);color:#fff}
+.quizopts .no{background:var(--j1);border-color:var(--j1);color:#fff}
+.score{font-family:"Frank Ruhl Libre",serif;font-size:44px;line-height:1}
+label.file{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:var(--j1);color:#fff;cursor:pointer}
+label.file input{position:absolute;opacity:0;width:1px;height:1px}
+#contour{width:100%;height:260px;display:block;margin-top:12px}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);font-size:15px}
+th{font-weight:500;color:var(--mut)}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:13px;color:#fff}
+footer{font-size:14px;color:var(--mut)}
+.hide{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+ <div class="in">
+  <h1>Makam chazanut trainer</h1>
+  <p>Learn each makam of the Sephardic and Syrian hazzanut tradition by ear: hear the real quarter-tones, sing the jins, practise a phrase, then check your own recording.</p>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Makamot"></nav>
+ </div>
+</header>
+
+<main>
+<section class="band" id="learn">
+ <div class="in lab">
+  <div>
+   <div class="row" style="justify-content:space-between">
+    <div class="row">
+     <button class="btn p" id="pUp">Play up</button>
+     <button class="btn" id="pDown">Play down</button>
+     <button class="btn" id="pPhrase">Practice phrase</button>
+     <button class="btn" id="pDrone" aria-pressed="false">Drone</button>
+    </div>
+    <label class="row small mut">Speed
+     <select id="speed"><option value="0.7">Slow</option><option value="0.45" selected>Medium</option><option value="0.3">Fast</option></select>
+    </label>
+   </div>
+   <svg id="ladder" role="img" aria-label="Scale ladder: tap a note to hear it"></svg>
+   <p class="small mut" style="margin:4px 0 0">Tap any note to hear it. Dotted lines are the piano's half-steps, so you can see where quarter-tones fall between them.</p>
+  </div>
+  <div>
+   <div class="big"><h2 id="mName"></h2><span class="he" id="mHe"></span></div>
+   <div class="mut" id="mFam"></div>
+   <div class="jins" id="mJins"></div>
+   <p id="mMood" style="margin:0 0 8px"></p>
+   <p id="mUse" class="mut" style="margin:0"></p>
+   <div style="margin-top:20px">
+    <div class="row" style="justify-content:space-between"><h3>Lesson</h3><span class="small mut" id="prog"></span></div>
+    <div class="meter"><i id="progBar" style="width:0"></i></div>
+    <ol class="steps" id="steps"></ol>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="teacher">
+ <div class="in grid2">
+  <div>
+   <h2>Ask the hazzan</h2>
+   <p class="mut" style="margin-top:0">An AI teacher who knows which makam you're on. Ask about technique, ornaments, which tefillot use it, or how to move between makamot.</p>
+   <div class="chips" id="quick"></div>
+   <div id="chat" aria-live="polite"></div>
+   <form id="askF" style="margin-top:8px">
+    <textarea id="ask" placeholder="e.g. How do I hit the half-flat E without sliding to E natural?"></textarea>
+    <div class="row" style="margin-top:8px;justify-content:space-between">
+     <label class="row small mut hide" id="wsL"><input type="checkbox" id="ws" style="width:20px;height:20px"> Search the web for sources</label>
+     <div class="row"><button type="button" class="btn" id="clr">Clear</button><button class="btn p" id="send">Ask</button></div>
+    </div>
+   </form>
+   <p class="small mut hide" id="noAI">The AI teacher isn't available in this view. Everything else on the page still works.</p>
+  </div>
+  <div>
+   <h2>Practice melody for a text</h2>
+   <p class="mut" style="margin-top:0">Pick a text and the teacher writes a short practice melody in this makam, syllable by syllable, that you can play back and sing along to.</p>
+   <div class="row">
+    <select id="text" aria-label="Text">
+     <option>Kaddish (Yitgadal veyitkadash)</option>
+     <option>Nishmat kol hai</option>
+     <option>Shav'at aniyim</option>
+     <option>El Adon</option>
+     <option>Kedusha (Keter)</option>
+     <option>Yigdal</option>
+     <option>Lecha Dodi</option>
+     <option>Adon Olam</option>
+     <option>Ein Kelohenu</option>
+    </select>
+    <button class="btn p" id="gen">Write melody</button>
+   </div>
+   <div id="melBox" class="card" style="margin-top:14px">
+    <p class="mut" style="margin:0" id="melNote">No melody yet. These are teaching sketches in the makam, not the traditional tunes of your community.</p>
+    <div class="mel" id="mel"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="practice">
+ <div class="in grid2">
+  <div>
+   <h2>Ear quiz</h2>
+   <p class="mut" style="margin-top:0">Hear a phrase and name its makam. Start with the ones you've studied, then try them all.</p>
+   <div class="row" style="justify-content:space-between">
+    <div class="row"><button class="btn p" id="qNew">New question</button><button class="btn" id="qRep" disabled>Hear again</button></div>
+    <div style="text-align:end"><div class="score" id="qScore">0/0</div><span class="small mut">correct</span></div>
+   </div>
+   <div class="quizopts" id="qOpts"></div>
+   <p id="qMsg" class="small" style="min-height:1.5em"></p>
+  </div>
+  <div>
+   <h2>Check your singing</h2>
+   <p class="mut" style="margin-top:0">Record yourself singing the scale or a phrase in this makam on your phone, then load the file here. The page finds your pitch and shows how close each note was.</p>
+   <div class="row"><label class="file" for="rec">Load a recording<input type="file" id="rec" accept="audio/*,video/*"></label><span class="small mut" id="recMsg">Audio stays on your device.</span></div>
+   <div id="anaBox" class="hide">
+    <svg id="contour" role="img" aria-label="Your pitch over time against the makam's notes"></svg>
+    <div class="scroll"><table class="stack" id="anaT"><thead><tr><th>Degree</th><th>Note</th><th>Your average</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="anaAsk">Ask the hazzan about this</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer class="band alt"><div class="in">Pitches use common Arab-Turkish quarter-tone approximations (a half-flat is about 150 cents above the note below). Hazzanim tune these by ear and by community, so treat the numbers as a guide. Associations with parashiyot and occasions vary between communities.</div></footer>
+
+<script>
+{
+const MK=[
+ {id:'rast',name:'Rast',he:'רַאסְט',fam:'Rast family',f:261.63,c:[0,200,350,500,700,900,1050,1200],n:['C','D','E½♭','F','G','A','B½♭','C'],j:[['Rast on C',0,3],['Rast on G',4,7]],g:4,
+  mood:'Stately and confident, often called the head of the makamot. Its third, E half-flat, sits between major and minor: that neutral sound is the first thing to master.',
+  use:'Used for majestic and festive texts and for new beginnings; many Syrian communities sing Parashat Bereshit in Rast.',ph:'0 1 2 3 4- 5 4 3 2- 1 2 1 0--'},
+ {id:'mahour',name:'Mahour',he:'מָאהוּר',fam:'Rast family',f:261.63,c:[0,200,350,500,700,900,1100,1200],n:['C','D','E½♭','F','G','A','B','C'],j:[['Rast on C',0,3],['Ajam on G',4,7]],g:4,
+  mood:'Rast\'s brighter, more agitated sibling. The upper half rises with a natural B and pushes toward the high tonic.',
+  use:'Chosen for excitement, urgency or anger in the text.',ph:'4 5 6 7- 6 5 4- 3 2 1 0--'},
+ {id:'bayat',name:'Bayat',he:'בַּיָאת',fam:'Bayat family',f:293.66,c:[0,150,300,500,700,800,1000,1200],n:['D','E½♭','F','G','A','B♭','C','D'],j:[['Bayat on D',0,3],['Nahawand on G',3,7]],g:3,
+  mood:'Warm, intimate and the most common makam in Syrian prayer. The half-flat second leans down onto the tonic like a sigh.',
+  use:'The everyday heart of the service; a good first makam to learn after Rast.',ph:'0 1 2 3- 2 1 2- 1 0 -1 0--'},
+ {id:'hussaini',name:'Hussaini',he:'חוּסֵיינִי',fam:'Bayat family',f:293.66,c:[0,150,300,500,700,850,1000,1200],n:['D','E½♭','F','G','A','B½♭','C','D'],j:[['Bayat on D',0,3],['Bayat on A',4,7]],g:4,
+  mood:'Bayat\'s more lyrical, open relative. The melody lives around A, with a half-flat B that gives the upper register its glow.',
+  use:'Used for expansive, heartfelt texts that call for the upper voice.',ph:'4- 5 6 5 4- 3 2 1- 2 1 0--'},
+ {id:'saba',name:'Saba',he:'צַבָּא',fam:'Saba',f:293.66,c:[0,150,300,400,700,800,1000,1100],n:['D','E½♭','F','G♭','A','B♭','C','D♭'],j:[['Saba on D',0,3],['Hijaz on F',2,5]],g:2,
+  mood:'Plaintive and yearning. The flat fourth (G flat) makes it feel like the scale can never quite resolve; it does not even reach a true octave.',
+  use:'Widely linked with brit milah, so Lech Lecha and Tazria are often sung in Saba.',ph:'0 1 2- 3 2 1 2- 1 0--'},
+ {id:'sigah',name:'Sigah',he:'סִיגָא',fam:'Sigah',f:261.63*Math.pow(2,350/1200),c:[0,150,350,550,700,850,1050,1200],n:['E½♭','F','G','A','B½♭','C','D','E½♭'],j:[['Sigah on E½♭',0,2],['Rast on G',2,5]],g:2,
+  mood:'Solemn and meditative, close to the sound of Torah cantillation. Its tonic is itself a quarter-tone note, so the whole scale feels slightly suspended.',
+  use:'Often chosen for texts about Torah and revelation.',ph:'0 1 2- 1 0 -1 0- 1 2 1 0--'},
+ {id:'hijaz',name:'Hijaz',he:'חִג׳אז',fam:'Hijaz',f:293.66,c:[0,100,400,500,700,800,1000,1200],n:['D','E♭','F♯','G','A','B♭','C','D'],j:[['Hijaz on D',0,3],['Nahawand on G',3,7]],g:3,
+  mood:'Dramatic and mournful, built on the wide gap between E flat and F sharp. Instantly recognisable as "Middle Eastern".',
+  use:'Used for sorrowful, awe-filled and mourning texts.',ph:'0 1- 2 3 4- 3 2 1- 2 1 0--'},
+ {id:'nahawand',name:'Nahawand',he:'נַהַוַונְד',fam:'Nahawand',f:261.63,c:[0,200,300,500,700,800,1100,1200],n:['C','D','E♭','F','G','A♭','B','C'],j:[['Nahawand on C',0,3],['Hijaz on G',4,7]],g:4,
+  mood:'Tender and romantic, close to the western harmonic minor. No quarter-tones, so the colour comes from phrasing.',
+  use:'For gentle, longing or loving texts.',ph:'0 1 2 3 4- 5 4 3 2- 1 0 -1 0--'},
+ {id:'ajam',name:'Ajam',he:'עַגַ׳ם',fam:'Ajam',f:233.08,c:[0,200,400,500,700,900,1100,1200],n:['B♭','C','D','E♭','F','G','A','B♭'],j:[['Ajam on B♭',0,3],['Ajam on F',4,7]],g:4,
+  mood:'Bright and joyful, essentially a major scale. Sung with Middle Eastern ornament it sounds festive rather than western.',
+  use:'For celebrations and joyous texts, such as weddings and festival songs.',ph:'0 1 2 4- 3 2 1 0 -1 0--'},
+ {id:'kurd',name:'Kurd',he:'כּוּרְד',fam:'Bayat family',f:293.66,c:[0,100,300,500,700,800,1000,1200],n:['D','E♭','F','G','A','B♭','C','D'],j:[['Kurd on D',0,3],['Nahawand on G',3,7]],g:3,
+  mood:'Bayat\'s cousin with a plain half-step E flat instead of the half-flat. Earnest and direct.',
+  use:'Often used as a contrast or modulation from Bayat.',ph:'0 1 2 3- 4 3 2- 1 2 1 0--'}
+];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('mkt:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('mkt:'+k,JSON.stringify(v))}catch(e){}}};
+
+let S={mk:store.get('mk','rast'),chat:[],mel:null,draft:''};
+let done=store.get('done',{});
+let quiz={n:0,ok:0,cur:null,answered:true};
+let ana=null;
+const M=()=>MK.find(m=>m.id===S.mk)||MK[0];
+const cents=(m,i)=>i<0?m.c[i+7]-1200:i>7?m.c[i-7]+1200:m.c[i];
+const noteName=(m,i)=>m.n[((i%7)+7)%7];
+const freq=(m,i)=>m.f*Math.pow(2,cents(m,i)/1200);
+const parse=s=>s.trim().split(/\s+/).map(t=>{const d=(t.match(/-+$/)||[''])[0].length;return[parseInt(t,10),1+d]});
+const spd=()=>parseFloat($('speed').value)||.45;
+
+/* audio */
+let ac=null,drone=null,playId=0;
+function ctx(){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}
+function tone(f,t0,dur){
+ const c=ctx(),o=c.createOscillator(),o2=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();
+ o.type='sawtooth';o2.type='triangle';o.frequency.value=f;o2.frequency.value=f;
+ lp.type='lowpass';lp.frequency.value=Math.min(2600,f*6);lp.Q.value=1.2;
+ lfo.frequency.value=5.4;lg.gain.setValueAtTime(0,t0);lg.gain.linearRampToValueAtTime(f*.007,t0+Math.min(.35,dur*.6));
+ lfo.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);
+ const mix=c.createGain();mix.gain.value=.5;o.connect(lp);o2.connect(mix);mix.connect(lp);lp.connect(g);g.connect(c.destination);
+ g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.16,t0+.05);g.gain.setValueAtTime(.16,t0+Math.max(.06,dur-.08));g.gain.linearRampToValueAtTime(0,t0+dur+.04);
+ [o,o2,lfo].forEach(x=>{x.start(t0);x.stop(t0+dur+.08)});
+}
+function playSeq(m,seq,onStep){
+ const c=ctx(),id=++playId,b=spd();let t=c.currentTime+.06;
+ seq.forEach(([d,dur],k)=>{const len=dur*b;tone(freq(m,d),t,len*.96);const at=(t-c.currentTime)*1000;setTimeout(()=>{if(id===playId&&onStep)onStep(k,d)},at);t+=len});
+ setTimeout(()=>{if(id===playId&&onStep)onStep(-1,null)},(t-c.currentTime)*1000);
+}
+function setDrone(on){
+ if(drone){const c=ctx();drone.g.gain.linearRampToValueAtTime(0,c.currentTime+.3);drone.os.forEach(o=>o.stop(c.currentTime+.35));drone=null}
+ if(on){const c=ctx(),m=M(),g=c.createGain(),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.07,c.currentTime+.6);lp.connect(g);g.connect(c.destination);
+  const os=[m.f/2,m.f/2*1.5,m.f/2*1.003].map(f=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(lp);o.start();return o});drone={g,os}}
+ $('pDrone').classList.toggle('on',!!on);$('pDrone').setAttribute('aria-pressed',String(!!on));
+}
+
+/* ladder */
+let hot=-99;
+function drawLadder(){
+ const svg=$('ladder'),W=svg.clientWidth||600,H=svg.clientHeight||500,m=M(),top=24,bot=H-26,lo=-200,hi=1250;
+ const y=c=>bot-(c-lo)/(hi-lo)*(bot-top);
+ const xl=Math.min(92,W*.2),xr=W-(W<480?78:120);
+ let s='';
+ for(let c=-200;c<=1200;c+=100)s+=`<line x1="${xl}" x2="${xr}" y1="${y(c)}" y2="${y(c)}" stroke="var(--line)" stroke-dasharray="2 5"/>`;
+ const jc=['var(--j1)','var(--j2)'];
+ m.j.forEach(([nm,a,b],k)=>{const x=xr+14+k*(W<480?26:40),y1=y(m.c[a]),y2=y(m.c[b]);s+=`<path d="M${x-6} ${y1}H${x}V${y2}H${x-6}" fill="none" stroke="${jc[k]}" stroke-width="3"/><text x="${x+6}" y="${(y1+y2)/2}" fill="${jc[k]}" font-size="13" transform="rotate(-90 ${x+6} ${(y1+y2)/2})" text-anchor="middle" dy="10">${esc(nm)}</text>`});
+ for(let i=-1;i<=7;i++){
+  const c=cents(m,i),yy=y(c),isT=i===0||i===7,isG=i===m.g,h=i===hot;
+  const col=h?'var(--j1)':isT?'var(--ink)':isG?'var(--j2)':'var(--mut)';
+  const sw=h?7:isT?6:isG?5:3;
+  s+=`<g class="fret" data-i="${i}" tabindex="0" role="button" aria-label="Play ${esc(noteName(m,i))}"><rect x="0" y="${yy-14}" width="${W}" height="28" fill="transparent"/>`;
+  s+=`<line x1="${xl}" x2="${xr}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" opacity="${i<0?.5:1}"/>`;
+  s+=`<text x="${xl-10}" y="${yy+5}" text-anchor="end" font-size="${isT?17:15}" font-weight="${isT||isG?600:400}" fill="${i<0?'var(--mut)':'var(--ink)'}">${esc(noteName(m,i))}</text>`;
+  s+=`<text x="4" y="${yy+5}" font-size="13" fill="var(--mut)">${i<0?'below':i+1}</text>`;
+  if(i>=0&&i<7){const d=m.c[i+1]-m.c[i],mid=(yy+y(m.c[i+1]))/2,lbl=d===100?'½ tone':d===150?'¾ tone':d===200?'1 tone':d===250?'1¼ tone':d===300?'1½ tones':d+'¢';
+   s+=`<text x="${(xl+xr)/2}" y="${mid+5}" text-anchor="middle" font-size="13" fill="${d%100?'var(--j1)':'var(--mut)'}" font-weight="${d%100?600:400}">${lbl}</text>`}
+  if(isT&&i===0)s+=`<text x="${xr-4}" y="${yy-8}" text-anchor="end" font-size="13" fill="var(--ink)">tonic (qarar)</text>`;
+  if(isG)s+=`<text x="${xr-4}" y="${yy-8}" text-anchor="end" font-size="13" fill="var(--j2)">ghammaz</text>`;
+  s+='</g>';
+ }
+ svg.innerHTML=s;
+}
+const ro=new ResizeObserver(()=>{drawLadder();if(ana)drawContour()});
+ro.observe($('ladder'));ro.observe($('contour'));
+$('ladder').addEventListener('click',e=>{const g=e.target.closest('.fret');if(!g)return;const i=+g.dataset.i;playSeq(M(),[[i,2]],(k,d)=>{hot=d===null?-99:d;drawLadder()})});
+$('ladder').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest('.fret');if(!g)return;e.preventDefault();playSeq(M(),[[+g.dataset.i,2]])});
+const light=(k,d)=>{hot=d===null?-99:d;drawLadder()};
+const scaleUp=()=>[0,1,2,3,4,5,6,7].map((d,k)=>[d,k===7?3:1]);
+const scaleDown=()=>[7,6,5,4,3,2,1,0].map((d,k)=>[d,k===7?3:1]);
+$('pUp').onclick=()=>playSeq(M(),scaleUp(),light);
+$('pDown').onclick=()=>playSeq(M(),scaleDown(),light);
+$('pPhrase').onclick=()=>playSeq(M(),parse(M().ph),light);
+$('pDrone').onclick=()=>setDrone(!drone);
+
+/* lesson */
+const STEPS=[
+ {t:'Hear the whole scale',d:m=>`Play it up and down with the drone on. Notice where the ${m.c.some(c=>c%100)?'quarter-tone':'half-step'} steps (marked in red) fall.`,a:'Play up and down',f:m=>{setDrone(true);playSeq(m,[...scaleUp().slice(0,7),...scaleDown()],light)}},
+ {t:m=>`Sing the lower jins: ${m.j[0][0]}`,d:m=>`Sing ${m.n.slice(m.j[0][1],m.j[0][2]+1).join(' – ')} slowly against the drone until each note feels settled.`,a:'Play jins slowly',f:m=>{setDrone(true);const a=m.j[0][1],b=m.j[0][2],up=[];for(let i=a;i<=b;i++)up.push([i,2]);playSeq(m,[...up,...up.slice(0,-1).reverse()],light)}},
+ {t:'Find the ghammaz',d:m=>`The ghammaz, ${m.n[m.g]}, is where the upper jins (${m.j[1][0]}) starts and where phrases like to rest mid-way. Sing tonic to ghammaz and back.`,a:'Play tonic → ghammaz',f:m=>playSeq(m,[[0,2],[m.g,3],[0,3]],light)},
+ {t:'Learn the practice phrase',d:()=>'A short seyir (melodic path) that rises, rests on the ghammaz, and descends home. Listen twice, then sing it with the drone.',a:'Play phrase',f:m=>playSeq(m,parse(m.ph),light)},
+ {t:'Apply it to a text',d:()=>'Have the teacher write a practice melody for a prayer, then sing it line by line.',a:'Go to practice melody',f:()=>{$('teacher').scrollIntoView({behavior:'smooth'});$('text').focus({preventScroll:true})}},
+ {t:'Record and check yourself',d:()=>'Record the scale or phrase on your phone and load it below to see which notes drifted.',a:'Go to check',f:()=>$('practice').scrollIntoView({behavior:'smooth'})}
+];
+const val=(x,m)=>typeof x==='function'?x(m):x;
+function renderSteps(){
+ const m=M(),d=done[m.id]||[];
+ $('steps').innerHTML=STEPS.map((s,i)=>`<li class="${d[i]?'done':''}"><input type="checkbox" id="st${i}" ${d[i]?'checked':''} aria-label="Mark step ${i+1} done"><div><strong>${esc(val(s.t,m))}</strong><div class="small mut">${esc(val(s.d,m))}</div></div><div class="act"><button class="btn small" data-s="${i}">${esc(s.a)}</button></div></li>`).join('');
+ const n=d.filter(Boolean).length;$('prog').textContent=`${n} of ${STEPS.length} done`;$('progBar').style.width=(n/STEPS.length*100)+'%';
+}
+$('steps').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b){const i=+b.dataset.s;STEPS[i].f(M());}});
+$('steps').addEventListener('change',e=>{const i=+e.target.id.slice(2);const m=M();const d=done[m.id]||[];d[i]=e.target.checked;done[m.id]=d;store.set('done',done);renderSteps();renderTabs()});
+
+/* tabs */
+function renderTabs(){
+ $('tabs').innerHTML=MK.map(m=>{const n=(done[m.id]||[]).filter(Boolean).length;return`<button role="tab" id="tab-${m.id}" aria-selected="${m.id===S.mk}">${esc(m.name)}<span>${esc(m.he)} · ${n?n+'/6':esc(m.n[0])}</span></button>`}).join('');
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(b.id.slice(4))});
+$('tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=MK.findIndex(m=>m.id===S.mk);const n=MK[(i+(e.key==='ArrowRight'?1:-1)+MK.length)%MK.length];select(n.id);$('tab-'+n.id).focus()});
+function select(id){
+ if(!MK.some(m=>m.id===id))return;S.mk=id;store.set('mk',id);const wasDrone=!!drone;playId++;hot=-99;
+ if(wasDrone)setDrone(true);
+ try{if(location.hash!=="#"+id)history.replaceState(null,"","#"+id)}catch(e){}
+ render();snap();
+}
+function render(){
+ const m=M();
+ $('mName').textContent='Makam '+m.name;$('mHe').textContent=m.he;
+ $('mFam').textContent=`${m.fam} · tonic ${m.n[0]} · ghammaz ${m.n[m.g]}`;
+ $('mJins').innerHTML=m.j.map(([n,a,b],k)=>`<b style="background:${k?'var(--j2)':'var(--j1)'}">${esc(n)}: ${esc(m.n.slice(a,b+1).join(' '))}</b>`).join('');
+ $('mMood').textContent=m.mood;$('mUse').textContent=m.use;
+ renderTabs();renderSteps();drawLadder();renderQuick();
+ if(S.mel&&S.mel.mk!==m.id){S.mel=null}
+ renderMel();
+ if(ana){runAnalysisFor(ana.raw)}
+}
+
+/* AI */
+let sample=null,busy=false;
+const quickQs=m=>[`Teach me ${m.name} in 5 minutes`,`Which tefillot and pizmonim are sung in ${m.name}?`,`Give me a 10-minute daily exercise for ${m.name}`,`How do I modulate from ${m.name} to a related makam?`,`What ornaments suit ${m.name}?`];
+function renderQuick(){$('quick').innerHTML=quickQs(M()).map(q=>`<button type="button">${esc(q)}</button>`).join('')}
+$('quick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.textContent)});
+function ctxLine(m){return `Makam ${m.name} (${m.fam}). Notes ascending: ${m.n.join(' ')} (cents from tonic: ${m.c.join(', ')}). Lower jins: ${m.j[0][0]}; upper jins: ${m.j[1][0]}; ghammaz: ${m.n[m.g]}. Character: ${m.mood}`}
+const SYS=m=>`You are a warm, expert hazzan teaching a student the makam system of Sephardic and Syrian (Aleppo) synagogue music, with Ashkenazi nusach comparisons only when useful. The student is studying: ${ctxLine(m)}
+Teach concretely: name notes and scale degrees (1-8), say how far each quarter-tone sits from piano notes, and give short exercises the student can sing now. When naming which prayers, pizmonim or parashiyot use a makam, say practice varies by community and never invent specific recordings, books or people. Keep answers under 220 words unless asked for more. Format: plain text, short paragraphs, lines starting "- " for bullets, **bold** for key terms. No headings, no tables.`;
+function md(t){
+ const lines=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split('\n');let h='',ul=false,p=[];
+ const fl=()=>{if(p.length){h+='<p>'+p.join('<br>')+'</p>';p=[]}};
+ for(const l of lines){const L=l.trim();if(/^[-*•] /.test(L)){fl();if(!ul){h+='<ul>';ul=true}h+='<li>'+L.slice(2)+'</li>'}else{if(ul){h+='</ul>';ul=false}if(!L){fl()}else p.push(L.replace(/^#+\s*/,''))}}
+ fl();if(ul)h+='</ul>';return h;
+}
+function renderChat(){
+ $('chat').innerHTML=S.chat.map(x=>`<div class="msg ${x.r}">${x.r==='u'?esc(x.t):md(x.t)}${x.src&&x.src.length?`<div class="src">Sources: ${x.src.filter(s=>/^https:\/\//.test(s.url)).map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title||s.url)}</a>`).join(' · ')}</div>`:''}</div>`).join('');
+ $('chat').scrollTop=$('chat').scrollHeight;
+}
+async function ask(q){
+ q=(q||'').trim();if(!q||busy)return;
+ if(!sample){S.chat.push({r:'u',t:q},{r:'a',t:'The AI teacher is still connecting or not available in this view. Try again in a moment.'});renderChat();return}
+ busy=true;$('send').disabled=true;$('gen').disabled=true;
+ const m=M();const hist=S.chat.slice(-10).filter(x=>!x.err);
+ S.chat.push({r:'u',t:q});const a={r:'a',t:'Thinking…'};S.chat.push(a);renderChat();$('ask').value='';S.draft='';
+ const msgs=[];hist.forEach(x=>msgs.push({role:x.r==='u'?'user':'assistant',content:x.t}));msgs.push({role:'user',content:q});
+ if(msgs[0].role!=='user')msgs.shift();
+ msgs[0]={role:'user',content:SYS(m)+'\n\nStudent: '+msgs[0].content};
+ try{
+  const ws=$('ws').checked;
+  const r=await sample(msgs,{cache:false,modelTier:'default',webSearch:ws||undefined,onText:({text})=>{a.t=text;renderChat()}});
+  a.t=r.text;a.src=r.sources||[];
+ }catch(e){a.t=e&&e.code==='rate_limited'?'The teacher needs a short break (rate limit). Try again in a minute.':'Sorry, that didn\'t work'+(e&&e.message?': '+e.message:'.');a.err=true}
+ busy=false;$('send').disabled=false;$('gen').disabled=false;renderChat();snap();
+}
+$('askF').addEventListener('submit',e=>{e.preventDefault();ask($('ask').value)});
+$('ask').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask($('ask').value)}});
+$('ask').addEventListener('input',()=>{S.draft=$('ask').value;snap()});
+$('clr').onclick=()=>{S.chat=[];renderChat();snap()};
+
+/* melody */
+function renderMel(){
+ const m=M(),mel=S.mel;
+ if(!mel){$('mel').innerHTML='';$('melNote').textContent='No melody yet. These are teaching sketches in the makam, not the traditional tunes of your community.';return}
+ $('melNote').textContent=(mel.title?mel.title+'. ':'')+(mel.note||'')+' A teaching sketch, not the traditional tune.';
+ $('mel').innerHTML=`<div class="row"><button class="btn p" id="playAll">Play all</button><button class="btn" id="stopMel">Stop</button></div>`+mel.lines.map((l,i)=>`<div class="line"><button class="btn" data-l="${i}" aria-label="Play line ${i+1}">▶</button><div class="syls">${l.syl.map((s,k)=>`<span class="syl" id="sy${i}-${k}">${esc(s)}<small>${esc(noteName(m,l.deg[k]))}</small></span>`).join('')}</div>${l.he?`<div class="heb">${esc(l.he)}</div>`:''}</div>`).join('');
+}
+function playLines(idx){
+ const m=M(),mel=S.mel;if(!mel)return;const seq=[],map=[];
+ idx.forEach(i=>{const l=mel.lines[i];l.deg.forEach((d,k)=>{seq.push([d,k===l.deg.length-1?2:1]);map.push([i,k])});seq.push([l.deg[l.deg.length-1],0.001]);map.push(null)});
+ const clean=seq.filter(x=>x[1]>.01),cmap=map.filter((x,k)=>seq[k][1]>.01);
+ playSeq(m,clean,(k,d)=>{document.querySelectorAll('.syl.hot').forEach(x=>x.classList.remove('hot'));hot=d===null?-99:d;drawLadder();if(k>=0&&cmap[k]){const el=$(`sy${cmap[k][0]}-${cmap[k][1]}`);if(el)el.classList.add('hot')}});
+}
+$('mel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='playAll')playLines(S.mel.lines.map((_,i)=>i));else if(b.id==='stopMel'){playId++;hot=-99;drawLadder();document.querySelectorAll('.syl.hot').forEach(x=>x.classList.remove('hot'))}else if(b.dataset.l)playLines([+b.dataset.l])});
+$('gen').onclick=async()=>{
+ if(busy)return;const m=M(),txt=$('text').value;
+ if(!sample){$('melNote').textContent='The AI teacher isn\'t available in this view, so melodies can\'t be written here.';return}
+ busy=true;$('gen').disabled=true;$('send').disabled=true;$('melNote').textContent=`Writing a ${m.name} melody for ${txt}…`;$('mel').innerHTML='';
+ const prompt=`You are an expert hazzan in the Syrian/Sephardic makam tradition. Write a short, singable practice melody for the opening of "${txt}" in ${ctxLine(m)}
+Scale degrees are integers: 0 = tonic ${m.n[0]}, 1 = ${m.n[1]}, ... 7 = upper tonic; -1 and -2 are the notes below the tonic, 8 and 9 above. Use only -2 to 9.
+Follow the makam's seyir: start near the tonic, work through the lower jins, rise to or rest on the ghammaz (degree ${m.g}) mid-way, and end the last line on 0. Mostly stepwise with a few small leaps; one syllable per note, a melisma may repeat a syllable.
+Use 3 to 5 lines covering the first sentence or two of the text, with Sephardic transliteration split into syllables.
+Return only JSON: {"title": short title, "note": one sentence on how this follows the makam, "lines": [{"he": the line in Hebrew/Aramaic letters, "syl": ["Yit","ga","dal"], "deg": [0,1,2]}]}. "syl" and "deg" must be the same length.`;
+ try{
+  const v=await sample.json(prompt,{modelTier:'default'});
+  const lines=(v&&Array.isArray(v.lines)?v.lines:[]).map(l=>{const syl=Array.isArray(l.syl)?l.syl.map(String):[],deg=Array.isArray(l.deg)?l.deg.map(x=>Math.max(-2,Math.min(9,Math.round(+x)||0))):[];const n=Math.min(syl.length,deg.length);return{he:typeof l.he==='string'?l.he:'',syl:syl.slice(0,n),deg:deg.slice(0,n)}}).filter(l=>l.syl.length).slice(0,8);
+  if(!lines.length)throw{message:'the answer had no lines'};
+  S.mel={mk:m.id,title:String(v.title||txt),note:String(v.note||''),lines};renderMel();snap();
+ }catch(e){$('melNote').textContent=e&&e.code==='rate_limited'?'Rate limited; try again in a minute.':'Couldn\'t write a melody'+(e&&e.message?': '+e.message:'.')}
+ busy=false;$('gen').disabled=false;$('send').disabled=false;
+};
+
+/* quiz */
+function newQ(){
+ const studied=MK.filter(m=>(done[m.id]||[]).some(Boolean));
+ const pool=studied.length>=3?studied:MK;
+ const ans=pool[Math.floor(Math.random()*pool.length)];
+ const others=MK.filter(m=>m.id!==ans.id).sort(()=>Math.random()-.5).slice(0,3);
+ quiz.cur={ans:ans.id,opts:[ans,...others].sort(()=>Math.random()-.5).map(m=>m.id),mode:Math.random()<.5?'scale':'phrase'};quiz.answered=false;
+ $('qOpts').innerHTML=quiz.cur.opts.map(id=>`<button class="btn" data-q="${id}">${esc(MK.find(m=>m.id===id).name)}</button>`).join('');
+ $('qMsg').textContent=quiz.cur.mode==='scale'?'Listening to a scale…':'Listening to a phrase…';$('qRep').disabled=false;playQ();
+}
+function playQ(){const m=MK.find(x=>x.id===quiz.cur.ans);playSeq(m,quiz.cur.mode==='scale'?[...scaleUp().slice(0,7),...scaleDown()]:parse(m.ph))}
+$('qNew').onclick=newQ;$('qRep').onclick=()=>quiz.cur&&playQ();
+$('qOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||quiz.answered)return;quiz.answered=true;quiz.n++;const ok=b.dataset.q===quiz.cur.ans;if(ok)quiz.ok++;
+ b.classList.add(ok?'ok':'no');if(!ok)$('qOpts').querySelector(`[data-q="${quiz.cur.ans}"]`).classList.add('ok');
+ const a=MK.find(m=>m.id===quiz.cur.ans);$('qMsg').textContent=ok?`Yes, ${a.name}. ${a.j[0][0]} gives it away.`:`It was ${a.name}: listen for ${a.j[0][0]} (${a.n.slice(a.j[0][1],a.j[0][2]+1).join(' ')}).`;
+ $('qScore').textContent=quiz.ok+'/'+quiz.n});
+
+/* recording analysis */
+$('rec').addEventListener('change',async e=>{
+ const f=e.target.files&&e.target.files[0];if(!f)return;$('recMsg').textContent='Reading audio…';
+ try{const buf=await f.arrayBuffer();const ab=await ctx().decodeAudioData(buf);
+  const pts=await detect(ab);if(pts.length<10)throw{message:'not enough clear singing found'};
+  runAnalysisFor(pts);$('recMsg').textContent=`${f.name}: ${pts.length} pitched moments found.`;
+ }catch(err){$('recMsg').textContent='Couldn\'t analyse that file'+(err&&err.message?': '+err.message:'.')}
+ e.target.value='';
+});
+async function detect(ab){
+ const sr0=ab.sampleRate,raw=ab.getChannelData(0),R=Math.max(1,Math.round(sr0/11025)),sr=sr0/R,max=Math.min(raw.length,sr0*120);
+ const x=new Float32Array(Math.floor(max/R));for(let i=0;i<x.length;i++){let s=0;for(let k=0;k<R;k++)s+=raw[i*R+k];x[i]=s/R}
+ const W=512,hop=Math.round(sr*.03),tmin=Math.floor(sr/1000),tmax=Math.ceil(sr/70),d=new Float32Array(tmax+1),out=[];
+ let gmax=0;for(let i=0;i<x.length;i++)gmax=Math.max(gmax,Math.abs(x[i]));
+ for(let s=0,fr=0;s+W+tmax<x.length;s+=hop,fr++){
+  if(fr%300===0){$('recMsg').textContent=`Finding your pitch… ${Math.round(s/x.length*100)}%`;await new Promise(r=>setTimeout(r))}
+  let e=0;for(let i=0;i<W;i++)e+=x[s+i]*x[s+i];if(Math.sqrt(e/W)<gmax*.04)continue;
+  let run=0;d[0]=1;let tau=-1;
+  for(let t=1;t<=tmax;t++){let v=0;for(let i=0;i<W;i++){const q=x[s+i]-x[s+i+t];v+=q*q}run+=v;d[t]=run?v*t/run:1;
+   if(t>tmin&&tau<0&&d[t-1]<.15&&d[t]>d[t-1])tau=t-1}
+  if(tau<0)continue;
+  const a=d[tau-1],b=d[tau],c=d[tau+1],den=a-2*b+c,tt=den?tau+(a-c)/(2*den):tau;
+  out.push({t:s/sr,c:1200*Math.log2(sr/tt/261.63)});
+ }
+ return out;
+}
+function runAnalysisFor(pts){
+ const m=M(),deg=[-1,0,1,2,3,4,5,6,7].map(i=>cents(m,i));
+ const near=pc=>{let b=1e9;for(const c of m.c){const dd=Math.abs(((pc-c)%1200+1800)%1200-600);if(dd<b)b=dd}return b};
+ let best=0,bs=-1;
+ for(let o=0;o<1200;o+=5){let sc=0;for(const p of pts){const dd=near(p.c-o);if(dd<60)sc+=1-dd/60}if(sc>bs){bs=sc;best=o}}
+ const rel=pts.map(p=>p.c-best),sorted=[...rel].sort((a,b)=>a-b),med=sorted[Math.floor(sorted.length/2)];
+ const oct=Math.round((med-500)/1200)*1200;
+ const y=rel.map(r=>r-oct);
+ const per=m.c.slice(0,7).map(()=>[]);
+ y.forEach(v=>{const pc=((v%1200)+1200)%1200;let bi=-1,bd=80;m.c.slice(0,7).forEach((c,i)=>{let dd=pc-c;if(dd>600)dd-=1200;if(dd<-600)dd+=1200;if(Math.abs(dd)<bd){bd=Math.abs(dd);bi=i}});if(bi>=0){let dd=pc-m.c[bi];if(dd>600)dd-=1200;if(dd<-600)dd+=1200;per[bi].push(dd)}});
+ const toneName=(()=>{const n=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'],ab=261.63*Math.pow(2,(best+oct)/1200),c=Math.round(1200*Math.log2(ab/261.63));const s=Math.round(c/100),r=c-s*100;return n[((s%12)+12)%12]+(r?` ${r>0?'+':''}${r}¢`:'')})();
+ const rows=per.map((a,i)=>{if(!a.length)return{i,n:0};const s=[...a].sort((p,q)=>p-q),md=s[Math.floor(s.length/2)];return{i,n:a.length,md:Math.round(md)}});
+ ana={raw:pts,y,t:pts.map(p=>p.t),rows,tonic:toneName,mk:m.id};
+ $('anaBox').classList.remove('hide');
+ $('anaT').tBodies[0].innerHTML=rows.map(r=>{const tgt=m.c[r.i]%100?' (quarter-tone)':'';if(!r.n)return`<tr><td>${r.i+1}</td><td>${esc(m.n[r.i])}${tgt}</td><td>not sung</td><td></td></tr>`;
+  const a=Math.abs(r.md),v=a<=15?['In tune','var(--j2)']:a<=35?[r.md>0?'A little sharp':'A little flat','#b7791f']:[r.md>0?'Sharp':'Flat','var(--j1)'];
+  return`<tr><td>${r.i+1}</td><td>${esc(m.n[r.i])}${tgt}</td><td>${r.md>0?'+':''}${r.md} cents</td><td><span class="tag" style="background:${v[1]}">${v[0]}</span></td></tr>`}).join('');
+ drawContour();
+}
+function drawContour(){
+ const svg=$('contour'),W=svg.clientWidth||500,H=svg.clientHeight||260,m=M();if(!ana)return;
+ const lo=Math.min(-250,...ana.y.filter(v=>v>-700)),hi=Math.max(1250,...ana.y.filter(v=>v<1900)),T=ana.t[ana.t.length-1]||1,t0=ana.t[0]||0,L=58,Rr=8,top=10,bot=H-22;
+ const Y=c=>bot-(c-lo)/(hi-lo)*(bot-top),X=t=>L+(t-t0)/(T-t0||1)*(W-L-Rr);
+ let s='';
+ for(let k=Math.floor(lo/1200)-1;k<=Math.ceil(hi/1200);k++)m.c.slice(0,7).forEach((c,i)=>{const v=c+k*1200;if(v<lo||v>hi)return;s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${i===0?'var(--ink)':i===m.g?'var(--j2)':'var(--line)'}" stroke-width="${i===0?1.5:1}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="var(--mut)">${esc(m.n[i])}</text>`});
+ s+=ana.y.map((v,k)=>v<lo||v>hi?'':`<circle cx="${X(ana.t[k]).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.2" fill="var(--j1)"/>`).join('');
+ s+=`<text x="${L}" y="${H-4}" font-size="13" fill="var(--mut)">Your tonic sounded near ${esc(ana.tonic)}; time →</text>`;
+ svg.innerHTML=s;
+}
+$('anaAsk').onclick=()=>{if(!ana)return;const m=M();const sum=ana.rows.map(r=>`degree ${r.i+1} (${m.n[r.i]}): ${r.n?(r.md>0?'+':'')+r.md+' cents':'not sung'}`).join('; ');
+ $('teacher').scrollIntoView({behavior:'smooth'});ask(`I recorded myself singing in ${m.name}. Median deviation from the target per scale degree: ${sum}. What should I work on, and give me an exercise to fix the worst note.`)};
+
+/* hot state */
+function snap(){}
+const H=window.claude&&window.claude.hot;
+let snapReg=false;
+function start(d){
+ if(d&&typeof d==='object'){if(d.mk)S.mk=d.mk;if(Array.isArray(d.chat))S.chat=d.chat;if(d.mel)S.mel=d.mel;if(typeof d.draft==='string')S.draft=d.draft}
+ const h=location.hash.slice(1);if(MK.some(m=>m.id===h))S.mk=h;
+ $('ask').value=S.draft||'';
+ render();renderChat();
+ if(H&&!snapReg){snapReg=true;H.snapshot(()=>({mk:S.mk,chat:S.chat,mel:S.mel,draft:S.draft}))}
+}
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==S.mk&&MK.some(m=>m.id===h))select(h)});
+if(H&&H.ready)H.ready(start);else start(H&&H.data||{});
+
+(async()=>{
+ try{if(!window.claude||!window.claude.use){throw 0}
+  const s=await window.claude.use('sample');
+  if(!s){$('noAI').classList.remove('hide');$('askF').classList.add('hide');$('quick').classList.add('hide');return}
+  sample=s;
+  try{const lim=await s.limits();if(lim&&lim.webSearch)$('wsL').classList.remove('hide')}catch(e){}
+ }catch(e){$('noAI').classList.remove('hide');$('askF').classList.add('hide');$('quick').classList.add('hide')}
+})();
+}
+</script>
+</body>
+</html>
