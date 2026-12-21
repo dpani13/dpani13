@@ -79,7 +79,9 @@ review mode (below).
 
 ### Choosing what gets posted
 
-| `youtube_mode` | What happens |
+These modes work the same for `youtube_mode` and `instagram_mode`:
+
+| Mode | What happens |
 |---|---|
 | `"auto"` (default) | every new clip is uploaded right away |
 | `"review"` | clips wait. Run `start.bat review` to watch each one and press `y` to post, `e` to post with your own title, `n` to skip |
@@ -92,6 +94,48 @@ allowance), `youtube_title` (your own title, e.g. `"{Ch} WENT CRAZY 😂"`),
 
 If YouTube's daily allowance runs out, clips wait and post automatically later.
 Each clip's `info.json` records its YouTube link, or why it wasn't posted.
+
+## Instagram posting
+
+Each new clip goes to Instagram as a Reel, with the same chat-based title, a
+credit line and hashtags. This uses Meta's official Instagram API, which is free.
+
+### What you need
+
+- An Instagram **Professional** account (Business or Creator). Switch in the Instagram
+  app under Settings → Account type and tools. It's free.
+- A **Facebook Page** linked to that Instagram account. Create one if needed, then
+  in the Instagram app go to Edit profile → Page and connect it.
+
+### One-time setup (about 10 minutes)
+
+1. Go to [developers.facebook.com](https://developers.facebook.com/), log in with the
+   Facebook account that manages the Page, and click **My Apps → Create App**.
+   Pick the use case for managing everything on your Page / Instagram (or **Other → Business**).
+2. In the app, add the **Instagram** product. If asked, choose the
+   **API setup with Facebook login** (the Facebook Page option).
+3. Open **App settings → Basic** and note the **App ID** and **App Secret**.
+4. Open the [Graph API Explorer](https://developers.facebook.com/tools/explorer/), select
+   your app, and add these permissions: `instagram_basic`, `instagram_content_publish`,
+   `pages_show_list`, `pages_read_engagement`, `business_management`.
+   Click **Generate Access Token**, tick your Page and Instagram account, and copy the token.
+5. Run `start.bat instagram` from a Command Prompt in this folder and paste the App ID,
+   App Secret and token when asked.
+
+The clipper turns that short-lived token into one that doesn't expire and saves it
+in `data/instagram.json`. Keep that file private: it can post to your account.
+
+Because the app is yours and you're its admin, it can post to your own account
+without Meta's app review.
+
+### Limits
+
+Instagram allows up to 50 posts per account per 24 hours through its API.
+The clipper stops at `instagram_max_per_day` (default 20). Other settings:
+`instagram_caption` (`{title}`, `{channel}`, `{link}` and `{tags}` are filled in),
+`instagram_share_to_feed` (also show the Reel on your profile grid),
+`instagram_api_version` (Meta's API version, `v24.0`; only change it if Instagram
+says the version is too old, then run `start.bat instagram` again).
 
 ## Settings (`config.json`)
 
@@ -120,7 +164,7 @@ Change a setting, then close the window and start it again.
   it reads the chat by checking it every second instead, and says so in the
   window. Both work for spotting spikes.
 - The first clip with captions downloads the free speech model (about 500 MB, once).
-- Instagram and TikTok posting come next.
+- TikTok posting comes next.
 
 ## Files
 
@@ -131,7 +175,9 @@ kickclip/kick.py       Kick channel info and live chat
 kickclip/recorder.py   keeps the last few minutes of the stream on disk
 kickclip/detector.py   decides when a moment is clip-worthy
 kickclip/editor.py     cuts, makes the vertical version, adds captions
+kickclip/posting.py    daily limits and retries shared by all platforms
 kickclip/youtube.py    YouTube sign-in, titles and uploads
+kickclip/instagram.py  Instagram sign-in and Reels uploads
 kickclip/review.py     the review-before-posting screen
 kickclip/selftest.py   the fake-stream test
 ```

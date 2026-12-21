@@ -6,21 +6,17 @@ One-time setup (see README, "YouTube posting"):
 Each clip folder's info.json records what happened:
     "youtube": {"status": "posted", "url": "...", ...}   or "waiting" / "failed" / "skipped"
 """
-import datetime as dt
-import json
 import random
-import threading
 import time
 from pathlib import Path
 
+from .posting import QuotaError, mark_posted, read_info, set_status
 from .util import log
+
+NAME = "youtube"
 
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload",
           "https://www.googleapis.com/auth/youtube.readonly"]
-
-
-class QuotaError(Exception):
-    pass
 
 
 # ---------------------------------------------------------------- sign-in
@@ -44,12 +40,12 @@ def setup(root, data_dir):
     log("youtube", "a browser window will open: pick the channel to post to and click Allow")
     creds = flow.run_local_server(port=0, prompt="consent", open_browser=True)
     _paths(data_dir).write_text(creds.to_json())
-    ch = channel_name(_service(data_dir))
+    ch = channel_name(connect(data_dir))
     log("youtube", f"connected to YouTube channel: {ch}")
     return 0
 
 
-def _service(data_dir):
+def connect(data_dir):
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
@@ -62,6 +58,10 @@ def _service(data_dir):
         creds.refresh(Request())
         token.write_text(creds.to_json())
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
+
+
+def account_name(svc):
+    return channel_name(svc)
 
 
 def channel_name(svc):
@@ -83,7 +83,7 @@ TITLES = {
 }
 
 
-def make_title(info, template=None):
+def make_title(info, template=None, shorts_tag=True):
     ch = info["channel"]
     Ch = ch[:1].upper() + ch[1:]
     words = set(info.get("top_chat_words", [])[:6])
@@ -94,7 +94,7 @@ def make_title(info, template=None):
     else:
         t = random.Random(info.get("time", 0)).choice(TITLES[mood])
     t = t.format(Ch=Ch, channel=ch, stream_title=info.get("stream_title", ""))
-    if "#shorts" not in t.lower():
+    if shorts_tag and "#shorts" not in t.lower():
         t += " #shorts"
     return t[:100]
 
@@ -141,98 +141,23 @@ def actual_privacy(svc, video_id):
         return None
 
 
-# ---------------------------------------------------------------- background poster
-def _read(folder):
-    return json.loads((folder / "info.json").read_text(encoding="utf-8"))
-
-
-def _write(folder, info):
-    (folder / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
-
-
-def posted_today(clips_root):
-    today = dt.date.today().isoformat()
-    n = 0
-    for f in Path(clips_root).glob("*/*/info.json"):
-        try:
-            y = json.loads(f.read_text(encoding="utf-8")).get("youtube", {})
-        except Exception:
-            continue
-        if y.get("status") == "posted" and y.get("posted_at", "").startswith(today):
-            n += 1
-    return n
-
-
 def post_clip(svc, folder, cfg, title=None):
-    """Uploads one clip folder. Returns the YouTube link."""
-    info = _read(folder)
+    """Uploads one clip folder as a Short. Returns the YouTube link."""
+    info = read_info(folder)
     title = title or make_title(info, cfg["youtube_title"])
-    vid = upload(svc, folder / "vertical.mp4", title, make_description(info, cfg),
+    if "#shorts" not in title.lower():
+        title = (title + " #shorts")[:100]
+    set_status(folder, NAME, {"status": "posting"})
+    vid = upload(svc, Path(folder) / "vertical.mp4", title, make_description(info, cfg),
                  [info["channel"], "kick", "shorts", "clips"], cfg["youtube_privacy"],
                  cfg["youtube_category"])
     url = f"https://youtube.com/shorts/{vid}"
-    info["youtube"] = {"status": "posted", "id": vid, "url": url, "title": title,
-                       "posted_at": dt.datetime.now().isoformat(timespec="seconds")}
-    _write(folder, info)
+    extra = {}
     if cfg["youtube_privacy"] != "private":
         time.sleep(3)
         if actual_privacy(svc, vid) == "private":
-            info["youtube"]["note"] = "YouTube kept it private: your Google app needs its free audit"
-            _write(folder, info)
-            log("youtube", "YouTube kept this upload PRIVATE because your Google app isn't verified yet. "
-                           "See 'Going public' in README.md. You can make it public in YouTube Studio.")
+            extra["note"] = "YouTube kept it private: your Google app needs its free audit"
+            log(NAME, "YouTube kept this upload PRIVATE because your Google app isn't verified yet. "
+                      "See 'Going public' in README.md. You can make it public in YouTube Studio.")
+    mark_posted(folder, NAME, id=vid, url=url, title=title, **extra)
     return url
-
-
-class YouTubePoster:
-    """In auto mode, uploads each new clip; retries the next day if over quota."""
-
-    def __init__(self, cfg, data_dir, clips_root):
-        self.cfg, self.data_dir, self.clips_root = cfg, data_dir, Path(clips_root)
-        self.lock = threading.Lock()
-        self.blocked_until = 0.0
-        self.svc = None
-        try:
-            self.svc = _service(data_dir)
-            log("youtube", f"auto-posting to: {channel_name(self.svc)} "
-                           f"(as {cfg['youtube_privacy']}, max {cfg['youtube_max_per_day']}/day)")
-        except Exception as e:
-            log("youtube", f"posting off: {e}")
-        threading.Thread(target=self._retry_loop, daemon=True).start()
-
-    def new_clip(self, folder):
-        info = _read(folder)
-        info["youtube"] = {"status": "waiting"}
-        _write(folder, info)
-        threading.Thread(target=self._try, args=(folder,), daemon=True).start()
-
-    def _try(self, folder):
-        if not self.svc or time.time() < self.blocked_until:
-            return
-        with self.lock:
-            if posted_today(self.clips_root) >= self.cfg["youtube_max_per_day"]:
-                log("youtube", "daily limit reached; this clip will post tomorrow")
-                return
-            try:
-                url = post_clip(self.svc, folder, self.cfg)
-                log("youtube", f"POSTED -> {url}")
-            except QuotaError:
-                self.blocked_until = time.time() + 3600 * 6
-                log("youtube", "YouTube's daily upload allowance is used up; will retry later")
-            except Exception as e:
-                info = _read(folder)
-                info["youtube"] = {"status": "failed", "error": str(e)[:300]}
-                _write(folder, info)
-                log("youtube", f"upload failed: {str(e)[:150]}")
-
-    def _retry_loop(self):
-        while True:
-            time.sleep(1800)
-            if not self.svc:
-                continue
-            for f in sorted(self.clips_root.glob("*/*/info.json")):
-                try:
-                    if json.loads(f.read_text(encoding="utf-8")).get("youtube", {}).get("status") == "waiting":
-                        self._try(f.parent)
-                except Exception:
-                    pass

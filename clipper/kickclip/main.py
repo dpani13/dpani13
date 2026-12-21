@@ -3,6 +3,7 @@
     python run.py            watch the channels in config.json
     python run.py --test     fake stream + fake chat, to check everything works
     python run.py --youtube  connect your YouTube channel (one time)
+    python run.py --instagram connect your Instagram account (one time)
     python run.py --review   look at new clips and choose which to post
 """
 import argparse
@@ -50,6 +51,11 @@ DEFAULTS = {
     "youtube_title": None,
     "youtube_description": "Clip from {channel}'s live stream: {link}\n\n{tags}",
     "youtube_category": 24,
+    "instagram_mode": "auto",
+    "instagram_max_per_day": 20,
+    "instagram_caption": "{title}\n\nCredit: {channel} live on {link}\n\n{tags}",
+    "instagram_share_to_feed": True,
+    "instagram_api_version": "v24.0",
 }
 
 
@@ -68,9 +74,9 @@ def load_config(path):
 class ClipQueue:
     """Cuts one clip at a time so encoding never swamps the computer."""
 
-    def __init__(self, cfg, on_clip=None):
+    def __init__(self, cfg, on_clip=()):
         self.cfg = cfg
-        self.on_clip = on_clip
+        self.on_clip = list(on_clip)
         self.q = queue.Queue()
         self.made = 0
         threading.Thread(target=self._work, daemon=True).start()
@@ -86,8 +92,8 @@ class ClipQueue:
                                    ROOT / self.cfg["clips_folder"], self.cfg)
                 self.made += 1
                 log(tag, f"CLIP SAVED -> {folder}")
-                if self.on_clip:
-                    self.on_clip(folder)
+                for post in self.on_clip:
+                    post(folder)
             except Exception as e:
                 log(tag, f"clip failed: {e}")
             finally:
@@ -189,6 +195,7 @@ def main():
     ap.add_argument("--config", default=str(ROOT / "config.json"))
     ap.add_argument("--test", action="store_true", help="run on a fake stream to check setup")
     ap.add_argument("--youtube", action="store_true", help="connect your YouTube channel")
+    ap.add_argument("--instagram", action="store_true", help="connect your Instagram account")
     ap.add_argument("--review", action="store_true", help="review and post saved clips")
     args = ap.parse_args()
 
@@ -205,16 +212,21 @@ def main():
     if args.youtube:
         from .youtube import setup
         sys.exit(setup(ROOT, data_dir))
+    if args.instagram:
+        from .instagram import setup as ig_setup
+        sys.exit(ig_setup(ROOT, data_dir, cfg["instagram_api_version"]))
     if args.review:
         from .review import run_review
         sys.exit(run_review(cfg, data_dir, clips_root))
 
-    on_clip = None
-    if cfg["youtube_mode"] == "auto":
-        from .youtube import YouTubePoster
-        on_clip = YouTubePoster(cfg, data_dir, clips_root).new_clip
-    elif cfg["youtube_mode"] == "review":
-        log("youtube", "new clips wait for you: run 'start.bat review' to post them")
+    from .posting import AutoPoster
+    on_clip = []
+    for platform in ("youtube", "instagram"):
+        mode = cfg[f"{platform}_mode"]
+        if mode == "auto":
+            on_clip.append(AutoPoster(platform, cfg, data_dir, clips_root).new_clip)
+        elif mode == "review":
+            log(platform, "new clips wait for you: run 'start.bat review' to post them")
     clips = ClipQueue(cfg, on_clip)
     if not cfg["channels"]:
         sys.exit("Add at least one Kick channel name to config.json")
