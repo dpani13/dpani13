@@ -191,7 +191,7 @@ account can't use the one you picked, the clipper uses "only me" and says so),
 
 | Setting | Default | What it does |
 |---|---|---|
-| `channels` | `["n3on"]` | Kick channel names (from the URL, e.g. `kick.com/n3on`) |
+| `channels` | `["n3on", "togi", "tjr", "stevewilldoit"]` | Kick channel names (from the URL, e.g. `kick.com/n3on`) |
 | `seconds_before` / `seconds_after` | 25 / 10 | how much to keep around the peak |
 | `sensitivity` | 2.5 | how many times faster than normal chat must get. Higher means fewer, bigger clips |
 | `min_chat_per_second` | 1.5 | ignore spikes in very quiet chats |

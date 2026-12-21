@@ -24,7 +24,7 @@ from .util import ffmpeg_path, log
 ROOT = Path(__file__).resolve().parent.parent
 
 DEFAULTS = {
-    "channels": ["n3on"],
+    "channels": ["n3on", "togi", "tjr", "stevewilldoit"],
     "clips_folder": "clips",
     "seconds_before": 25,
     "seconds_after": 10,
