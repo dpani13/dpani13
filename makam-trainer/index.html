@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Makam chazanut trainer</title>
-<meta name="claude:search" content="An interactive teacher for chazanut in the Middle Eastern makam system. Pick a makam such as Rast, Bayat, Sigah, Saba or Hijaz, hear its quarter-tone scale on a drawn ladder of notes, follow a step-by-step lesson, ask an AI hazzan questions, generate a practice melody for a prayer text, take an ear quiz and upload a recording to check your intonation. Like a cantorial ear-training and maqam theory app.">
+<meta name="claude:search" content="An interactive teacher for chazanut in the Middle Eastern makam system. Press start and a spoken coach teaches each makam automatically, playing phrases and leaving time to sing them back. Or pick a makam such as Rast, Bayat, Sigah, Saba or Hijaz, hear its quarter-tone scale on a drawn ladder of notes, follow a step-by-step lesson, ask an AI hazzan questions, generate a practice melody for a prayer text, take an ear quiz and upload a recording to check your intonation. Like a cantorial ear-training and maqam theory app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -37,8 +37,21 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 .btn:disabled{opacity:.5;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .lab{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
-@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+.lab{grid-template-areas:"lad coach" "lad info"}.lab>.lad{grid-area:lad}.lab>.coach{grid-area:coach}.lab>.info{grid-area:info}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr);grid-template-areas:"coach" "lad" "info"}}
 #ladder{width:100%;height:500px;display:block;touch-action:manipulation}
+@media(max-width:600px){#ladder{height:380px}}
+.coach{background:var(--teal);color:var(--tealink);border-radius:16px;padding:20px}
+.coach .small{opacity:.8}
+#cSay{font-family:"Frank Ruhl Libre",Georgia,serif;font-size:clamp(20px,2.2vw,25px);line-height:1.3;margin:8px 0 14px;min-height:3.9em}
+.coach .btn{background:transparent;color:var(--tealink);border-color:rgba(255,255,255,.4)}
+.coach .btn:hover{border-color:#fff}
+.coach .btn.p{background:var(--j1);border-color:var(--j1);color:#fff;font-size:18px;min-height:52px;padding:10px 26px}
+.coach .meter{background:rgba(255,255,255,.2)}
+.turn{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;margin:-4px 0 14px;font-size:18px}
+.turn i{transition:width .1s linear}
+.coach label{font-size:15px;display:inline-flex;gap:6px;align-items:center;min-height:44px}
+.coach input{width:20px;height:20px;accent-color:var(--j1)}
 #ladder text{font-family:Rubik,system-ui,sans-serif}
 .fret{cursor:pointer}
 .big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
@@ -105,7 +118,14 @@ footer{font-size:14px;color:var(--mut)}
 <main>
 <section class="band" id="learn">
  <div class="in lab">
-  <div>
+  <div class="coach" id="coach" aria-live="polite">
+   <div class="small" id="cStep">Lesson 1 of 10</div>
+   <p id="cSay">Press Start once. I'll teach you every makam myself: I explain, play, leave you time to sing back, and move on to the next makam when you're done.</p>
+   <div class="turn hide" id="cTurn"><span id="cTurnT">Your turn</span><div class="meter"><i id="cTurnBar" style="width:0"></i></div></div>
+   <div class="row"><button class="btn p" id="cGo">Start lesson</button><button class="btn" id="cSkip">Skip step</button><button class="btn" id="cNext">Next makam</button><label><input type="checkbox" id="cVoice" checked> Spoken voice</label></div>
+   <div class="meter" style="margin-top:14px"><i id="cBar" style="width:0"></i></div>
+  </div>
+  <div class="lad">
    <div class="row" style="justify-content:space-between">
     <div class="row">
      <button class="btn p" id="pUp">Play up</button>
@@ -120,14 +140,14 @@ footer{font-size:14px;color:var(--mut)}
    <svg id="ladder" role="img" aria-label="Scale ladder: tap a note to hear it"></svg>
    <p class="small mut" style="margin:4px 0 0">Tap any note to hear it. Dotted lines are the piano's half-steps, so you can see where quarter-tones fall between them.</p>
   </div>
-  <div>
+  <div class="info">
    <div class="big"><h2 id="mName"></h2><span class="he" id="mHe"></span></div>
    <div class="mut" id="mFam"></div>
    <div class="jins" id="mJins"></div>
    <p id="mMood" style="margin:0 0 8px"></p>
    <p id="mUse" class="mut" style="margin:0"></p>
    <div style="margin-top:20px">
-    <div class="row" style="justify-content:space-between"><h3>Lesson</h3><span class="small mut" id="prog"></span></div>
+    <div class="row" style="justify-content:space-between"><h3>Your checklist</h3><span class="small mut" id="prog"></span></div>
     <div class="meter"><i id="progBar" style="width:0"></i></div>
     <ol class="steps" id="steps"></ol>
    </div>
@@ -268,8 +288,8 @@ function tone(f,t0,dur){
 }
 function playSeq(m,seq,onStep){
  const c=ctx(),id=++playId,b=spd();let t=c.currentTime+.06;
- seq.forEach(([d,dur],k)=>{const len=dur*b;tone(freq(m,d),t,len*.96);const at=(t-c.currentTime)*1000;setTimeout(()=>{if(id===playId&&onStep)onStep(k,d)},at);t+=len});
- setTimeout(()=>{if(id===playId&&onStep)onStep(-1,null)},(t-c.currentTime)*1000);
+ seq.forEach(([d,dur],k)=>{const len=dur*b;tone(typeof d==='object'?m.f*Math.pow(2,d.c/1200):freq(m,d),t,len*.96);const at=(t-c.currentTime)*1000;setTimeout(()=>{if(id===playId&&onStep)onStep(k,d)},at);t+=len});
+ return new Promise(r=>setTimeout(()=>{if(id===playId&&onStep)onStep(-1,null);r()},(t-c.currentTime)*1000+80));
 }
 function setDrone(on){
  if(drone){const c=ctx();drone.g.gain.linearRampToValueAtTime(0,c.currentTime+.3);drone.os.forEach(o=>o.stop(c.currentTime+.35));drone=null}
@@ -308,7 +328,7 @@ const ro=new ResizeObserver(()=>{drawLadder();if(ana)drawContour()});
 ro.observe($('ladder'));ro.observe($('contour'));
 $('ladder').addEventListener('click',e=>{const g=e.target.closest('.fret');if(!g)return;const i=+g.dataset.i;playSeq(M(),[[i,2]],(k,d)=>{hot=d===null?-99:d;drawLadder()})});
 $('ladder').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest('.fret');if(!g)return;e.preventDefault();playSeq(M(),[[+g.dataset.i,2]])});
-const light=(k,d)=>{hot=d===null?-99:d;drawLadder()};
+const light=(k,d)=>{hot=typeof d==='number'?d:-99;drawLadder()};
 const scaleUp=()=>[0,1,2,3,4,5,6,7].map((d,k)=>[d,k===7?3:1]);
 const scaleDown=()=>[7,6,5,4,3,2,1,0].map((d,k)=>[d,k===7?3:1]);
 $('pUp').onclick=()=>playSeq(M(),scaleUp(),light);
@@ -411,20 +431,23 @@ function playLines(idx){
  playSeq(m,clean,(k,d)=>{document.querySelectorAll('.syl.hot').forEach(x=>x.classList.remove('hot'));hot=d===null?-99:d;drawLadder();if(k>=0&&cmap[k]){const el=$(`sy${cmap[k][0]}-${cmap[k][1]}`);if(el)el.classList.add('hot')}});
 }
 $('mel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='playAll')playLines(S.mel.lines.map((_,i)=>i));else if(b.id==='stopMel'){playId++;hot=-99;drawLadder();document.querySelectorAll('.syl.hot').forEach(x=>x.classList.remove('hot'))}else if(b.dataset.l)playLines([+b.dataset.l])});
-$('gen').onclick=async()=>{
- if(busy)return;const m=M(),txt=$('text').value;
- if(!sample){$('melNote').textContent='The AI teacher isn\'t available in this view, so melodies can\'t be written here.';return}
- busy=true;$('gen').disabled=true;$('send').disabled=true;$('melNote').textContent=`Writing a ${m.name} melody for ${txt}…`;$('mel').innerHTML='';
+async function writeMel(m,txt){
  const prompt=`You are an expert hazzan in the Syrian/Sephardic makam tradition. Write a short, singable practice melody for the opening of "${txt}" in ${ctxLine(m)}
 Scale degrees are integers: 0 = tonic ${m.n[0]}, 1 = ${m.n[1]}, ... 7 = upper tonic; -1 and -2 are the notes below the tonic, 8 and 9 above. Use only -2 to 9.
 Follow the makam's seyir: start near the tonic, work through the lower jins, rise to or rest on the ghammaz (degree ${m.g}) mid-way, and end the last line on 0. Mostly stepwise with a few small leaps; one syllable per note, a melisma may repeat a syllable.
 Use 3 to 5 lines covering the first sentence or two of the text, with Sephardic transliteration split into syllables.
 Return only JSON: {"title": short title, "note": one sentence on how this follows the makam, "lines": [{"he": the line in Hebrew/Aramaic letters, "syl": ["Yit","ga","dal"], "deg": [0,1,2]}]}. "syl" and "deg" must be the same length.`;
- try{
   const v=await sample.json(prompt,{modelTier:'default'});
   const lines=(v&&Array.isArray(v.lines)?v.lines:[]).map(l=>{const syl=Array.isArray(l.syl)?l.syl.map(String):[],deg=Array.isArray(l.deg)?l.deg.map(x=>Math.max(-2,Math.min(9,Math.round(+x)||0))):[];const n=Math.min(syl.length,deg.length);return{he:typeof l.he==='string'?l.he:'',syl:syl.slice(0,n),deg:deg.slice(0,n)}}).filter(l=>l.syl.length).slice(0,8);
   if(!lines.length)throw{message:'the answer had no lines'};
-  S.mel={mk:m.id,title:String(v.title||txt),note:String(v.note||''),lines};renderMel();snap();
+  return{mk:m.id,title:String(v.title||txt),note:String(v.note||''),lines};
+}
+$('gen').onclick=async()=>{
+ if(busy)return;const m=M(),txt=$('text').value;
+ if(!sample){$('melNote').textContent='The AI teacher isn\'t available in this view, so melodies can\'t be written here.';return}
+ busy=true;$('gen').disabled=true;$('send').disabled=true;$('melNote').textContent=`Writing a ${m.name} melody for ${txt}…`;$('mel').innerHTML='';
+ try{
+  S.mel=await writeMel(m,txt);renderMel();snap();
  }catch(e){$('melNote').textContent=e&&e.code==='rate_limited'?'Rate limited; try again in a minute.':'Couldn\'t write a melody'+(e&&e.message?': '+e.message:'.')}
  busy=false;$('gen').disabled=false;$('send').disabled=false;
 };
@@ -503,6 +526,85 @@ function drawContour(){
 }
 $('anaAsk').onclick=()=>{if(!ana)return;const m=M();const sum=ana.rows.map(r=>`degree ${r.i+1} (${m.n[r.i]}): ${r.n?(r.md>0?'+':'')+r.md+' cents':'not sung'}`).join('; ');
  $('teacher').scrollIntoView({behavior:'smooth'});ask(`I recorded myself singing in ${m.name}. Median deviation from the target per scale degree: ${sum}. What should I work on, and give me an exercise to fix the worst note.`)};
+
+/* automatic coach */
+const ORDER=['rast','bayat','hijaz','saba','sigah','nahawand','ajam','hussaini','mahour','kurd'];
+const TEXTS=[...$('text').options].map(o=>o.textContent);
+let course=store.get('course',{i:0,step:0});
+let tts=null,melP=null,run={tok:0,on:false};
+const STOP={stop:1};
+const CM=()=>MK.find(x=>x.id===ORDER[course.i%ORDER.length]);
+const spoken=s=>s.replace(/½♭/g,' half-flat').replace(/♭/g,' flat').replace(/♯/g,' sharp');
+const notesOf=(m,a,b)=>m.n.slice(a,b+1);
+const beats=seq=>seq.reduce((a,x)=>a+x[1],0);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function chk(t){if(t!==run.tok)throw STOP}
+async function wait(t,ms){const end=Date.now()+ms;while(Date.now()<end){chk(t);await sleep(Math.min(100,end-Date.now()))}chk(t)}
+async function say(t,text){
+ chk(t);$('cSay').textContent=text;
+ if(tts&&$('cVoice').checked){try{await tts.speak(text,{language:'en'});chk(t);await wait(t,250);return}catch(e){chk(t);if(e&&e.code==='not_granted')tts=null}}
+ await wait(t,1200+text.length*55);
+}
+async function play(t,seq){chk(t);await playSeq(M(),seq,light);chk(t)}
+async function turn(t,seq,label){
+ const ms=beats(seq)*spd()*1000+1800;$('cTurnT').textContent=label;$('cTurn').classList.remove('hide');
+ const t0=Date.now();try{while(Date.now()-t0<ms){chk(t);$('cTurnBar').style.width=Math.min(100,(Date.now()-t0)/ms*100)+'%';await sleep(100)}}
+ finally{$('cTurn').classList.add('hide');$('cTurnBar').style.width='0'}
+ chk(t);
+}
+const up=(a,b,d=1)=>{const r=[];for(let i=a;i<=b;i++)r.push([i,d]);return r};
+const upDown=(a,b,d=1)=>{const u=up(a,b,d);return[...u,...u.slice(0,-1).reverse()]};
+const LESSON=[
+ async(t,m)=>{await say(t,`Makam ${m.name}. ${m.mood}`);await say(t,m.use)},
+ async(t,m)=>{await say(t,'First, just listen to the whole scale, up and back down, over a drone on the tonic.');setDrone(true);await play(t,[...scaleUp().slice(0,7),...scaleDown()])},
+ async(t,m)=>{const [nm,a,b]=m.j[0],ns=notesOf(m,a,b);await say(t,`The lower jins is ${nm}: ${ns.map(spoken).join(', ')}. I'll play it, then you sing it back.`);const seq=upDown(a,b,2);
+  for(let k=0;k<2;k++){await play(t,seq);await turn(t,seq,`Your turn: sing ${ns.join(' ')} and back`)}},
+ async(t,m)=>{const qi=m.c.findIndex(c=>c%100);
+  if(qi>=0){const c=m.c[qi],n=spoken(m.n[qi]);await say(t,`Listen closely to ${n}. It sits between two piano notes. Here is the lower one, then ${n}, then the higher one, then ${n} again.`);
+   await play(t,[[{c:c-50},2],[qi,2],[{c:c+50},2],[qi,3]]);await say(t,`Now sing from the tonic up to ${n} and hold it.`);const seq=[[0,2],[qi,4]];await play(t,seq);await turn(t,seq,`Your turn: ${m.n[0]} up to ${m.n[qi]}, hold it`)}
+  else{let bi=0;for(let i=0;i<7;i++)if(m.c[i+1]-m.c[i]>m.c[bi+1]-m.c[bi])bi=i;const gap=m.c[bi+1]-m.c[bi];
+   await say(t,gap>200?`The signature of ${m.name} is the wide step from ${spoken(m.n[bi])} to ${spoken(m.n[bi+1])}: a tone and a half. Lean into it.`:`${m.name} has no quarter-tones, so its colour comes from the half-steps. Listen to how the lower notes sit.`);
+   const seq=gap>200?[[bi,2],[bi+1,3],[bi,2]]:upDown(0,3,2);await play(t,seq);await turn(t,seq,'Your turn: sing it back')}},
+ async(t,m)=>{const g=m.g,n=spoken(m.n[g]);await say(t,`The ghammaz, ${n}, is the makam's second home. Phrases rise to it and rest there before coming back down.`);const seq=[[0,2],[g,3],[0,3]];await play(t,seq);await turn(t,seq,`Your turn: ${m.n[0]} → ${m.n[g]} → ${m.n[0]}`)},
+ async(t,m)=>{const [nm,a,b]=m.j[1],ns=notesOf(m,a,b);await say(t,`Above it sits the upper jins, ${nm}: ${ns.map(spoken).join(', ')}.`);const seq=upDown(a,b,2);await play(t,seq);await turn(t,seq,`Your turn: sing ${ns.join(' ')} and back`)},
+ async(t,m)=>{const ph=parse(m.ph);let cut=Math.floor(ph.length/2);for(let i=cut;i<ph.length-1;i++)if(ph[i][1]>1){cut=i+1;break}
+  await say(t,'Now a short phrase that travels through the makam. Echo each half after me.');
+  for(const part of [ph.slice(0,cut),ph.slice(cut)]){await play(t,part);await turn(t,part,'Your turn: echo that')}
+  await say(t,'Now the whole phrase.');await play(t,ph);await turn(t,ph,'Your turn: the whole phrase')},
+ async(t,m)=>{if(sample&&!melP){melP=writeMel(m,TEXTS[course.i%TEXTS.length]);melP.catch(()=>{})}if(!sample||!melP)return;const txt=TEXTS[course.i%TEXTS.length];await say(t,`Now let's put ${m.name} on words: ${txt}. I'll sing each line, and you repeat it.`);
+  let mel=null;$('cSay').textContent=`Writing a ${m.name} melody for ${txt}…`;
+  mel=await Promise.race([melP.catch(()=>null),(async()=>{await wait(t,45000);return null})()]);chk(t);
+  if(!mel){await say(t,'I couldn\'t write the melody this time, so we\'ll go on.');return}
+  S.mel=mel;renderMel();
+  for(const l of mel.lines){const seq=l.deg.map((d,k)=>[d,k===l.deg.length-1?2:1]);$('cSay').textContent=l.syl.join(' · ');await play(t,seq);await turn(t,seq,`Your turn: ${l.syl.join(' ')}`)}},
+ async(t,m)=>{await say(t,'Finally, sing the whole scale along with me, up and down.');await play(t,[...scaleUp().slice(0,7),...scaleDown()]);setDrone(false)},
+ async(t,m)=>{const nx=MK.find(x=>x.id===ORDER[(course.i+1)%ORDER.length]);await say(t,`Well done, that's makam ${m.name}. Sing its lower jins once a day this week. Next comes makam ${nx.name}.`)}
+];
+function coachUI(){
+ const m=CM();$('cStep').textContent=`Lesson ${course.i%ORDER.length+1} of ${ORDER.length}: Makam ${m.name}`+(course.step?` · part ${Math.min(course.step+1,LESSON.length)} of ${LESSON.length}`:'');
+ $('cGo').textContent=run.on?'Pause':course.step?'Resume lesson':'Start lesson';$('cBar').style.width=(course.step/LESSON.length*100)+'%';
+}
+function stopLesson(){run.tok++;run.on=false;playId++;try{tts&&tts.stop()}catch(e){}setDrone(false);$('cTurn').classList.add('hide');hot=-99;drawLadder();coachUI()}
+async function runLesson(){
+ const t=++run.tok;run.on=true;ctx();const m=CM();
+ if(S.mk!==m.id)select(m.id);
+ if(sample&&(!melP||melP.mk!==m.id)){melP=writeMel(m,TEXTS[course.i%TEXTS.length]);melP.mk=m.id;melP.catch(()=>{})}
+ $('coach').scrollIntoView({behavior:'smooth',block:'nearest'});coachUI();
+ try{
+  for(;course.step<LESSON.length;course.step++){store.set('course',course);coachUI();await LESSON[course.step](t,m)}
+  done[m.id]=[1,1,1,1,1,1].map(Boolean);store.set('done',done);
+  course={i:(course.i+1)%ORDER.length,step:0};store.set('course',course);melP=null;renderTabs();renderSteps();coachUI();
+  await wait(t,3000);runLesson();
+ }catch(e){if(e!==STOP){console.error(e);$('cSay').textContent='Something went wrong; press Resume to carry on.'}}
+ if(t===run.tok){run.on=false;coachUI()}
+}
+$('cGo').onclick=()=>{if(run.on){stopLesson();$('cSay').textContent='Paused. Press Resume to carry on from this part.'}else runLesson()};
+$('cSkip').onclick=()=>{const was=run.on;stopLesson();course.step=Math.min(course.step+1,LESSON.length-1);store.set('course',course);coachUI();if(was)runLesson()};
+$('cNext').onclick=()=>{stopLesson();course={i:(course.i+1)%ORDER.length,step:0};store.set('course',course);melP=null;runLesson()};
+$('cVoice').addEventListener('change',()=>{store.set('voice',$('cVoice').checked);if(!$('cVoice').checked)try{tts&&tts.stop()}catch(e){}});
+$('cVoice').checked=store.get('voice',true);
+coachUI();
+(async()=>{try{const x=window.claude&&window.claude.use&&await window.claude.use('tts');if(x)tts=x;else $('cVoice').parentElement.classList.add('hide')}catch(e){$('cVoice').parentElement.classList.add('hide')}})();
 
 /* hot state */
 function snap(){}
