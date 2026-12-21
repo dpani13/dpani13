@@ -65,6 +65,14 @@ DEFAULTS = {
 }
 
 
+def keep_awake():
+    """Stop Windows going to sleep while the clipper runs (the screen may still turn off)."""
+    if sys.platform == "win32":
+        import ctypes
+        ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
+
+
 def load_config(path):
     path = Path(path)
     if not path.exists():
@@ -242,6 +250,7 @@ def main():
         sys.exit("Add at least one Kick channel name to config.json")
     log("clipper", f"watching {', '.join(cfg['channels'])} - clips go to {ROOT / cfg['clips_folder']}")
     log("clipper", "leave this window open; press Ctrl+C to stop")
+    keep_awake()
     for slug in cfg["channels"]:
         ChannelWatcher(slug, cfg, clips, data_dir).start()
     try:

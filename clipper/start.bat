@@ -15,7 +15,11 @@ py -3.13 -c "import sys" >nul 2>&1 && set "PY=py -3.13" && goto found
 py -3.11 -c "import sys" >nul 2>&1 && set "PY=py -3.11" && goto found
 py -3 -c "import sys" >nul 2>&1 && set "PY=py -3" && goto found
 python -c "import sys" >nul 2>&1 && set "PY=python" && goto found
-echo Python not found. Install Python 3.12 from https://www.python.org/downloads/
+echo Python not found. Installing it...
+winget install -e --id Python.Python.3.12 --scope user --silent --accept-package-agreements --accept-source-agreements
+set "PY="%LOCALAPPDATA%\Programs\Python\Python312\python.exe""
+%PY% -c "import sys" >nul 2>&1 && goto found
+echo Could not install Python automatically. Install Python 3.12 from https://www.python.org/downloads/
 echo and tick "Add python.exe to PATH" during setup.
 pause
 exit /b 1

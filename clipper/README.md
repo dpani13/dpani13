@@ -27,6 +27,13 @@ Each clip gets its own folder in `clips/<channel>/<date_time>/`:
 
 ## Run it (Windows)
 
+**Easiest:** double-click `install.bat`. It installs Python if needed, puts the
+clipper in `%LOCALAPPDATA%\KickClipper`, starts it, and starts it again each time
+you log in. Clips go to the `clips` folder there. To undo the auto-start, press
+Win+R, type `shell:startup` and delete **Kick Clipper**.
+
+Or by hand:
+
 1. Install [Python 3.12](https://www.python.org/downloads/release/python-3120/) and tick **Add python.exe to PATH**.
 2. Open the `clipper` folder and double-click **`start.bat`**.
    The first run installs everything (a few minutes) and creates `config.json`.
