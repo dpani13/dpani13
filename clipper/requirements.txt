@@ -1,0 +1,4 @@
+requests>=2.31
+websocket-client>=1.7
+curl_cffi>=0.7
+imageio-ffmpeg>=0.5

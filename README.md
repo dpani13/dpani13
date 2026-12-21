@@ -1,5 +1,7 @@
 # Driftcam
 
+> Also in this repo: **[Kick Auto-Clipper](clipper/README.md)**, which watches Kick streams and cuts the best moments into vertical clips automatically.
+
 A free, local AI video studio. Type a prompt (or drop in a photo), pick a camera
 move and a look, and Driftcam renders a short clip **on your own graphics card**.
 No API keys, no subscriptions, no per-clip cost.
