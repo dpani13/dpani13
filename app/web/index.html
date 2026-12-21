@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Driftcam · local AI video studio</title>
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <header class="top">
@@ -92,6 +92,9 @@
     </section>
 
     <section class="panel stage">
+      <div class="static-notice" id="staticNotice" hidden>
+        Static preview · run the app locally to generate and download clips
+      </div>
       <div class="player" id="player">
         <div class="empty" id="empty">
           <div class="pulse">◐</div>
@@ -105,12 +108,13 @@
       </div>
 
       <div class="gallery-head">
-        <h2>Your clips</h2>
+        <h2>Clipping reel</h2>
+        <span id="galleryCount">0 clips</span>
       </div>
       <div class="gallery" id="gallery"></div>
     </section>
   </main>
 
-  <script src="/app.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>

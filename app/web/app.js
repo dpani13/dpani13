@@ -1,8 +1,23 @@
 const $ = (id) => document.getElementById(id);
 const state = { mode: "text", camera: "none", style: "none", speed: "turbo", size: "preview", file: null, polling: null };
+const isStaticPreview = location.hostname.endsWith("github.io");
 
 async function init() {
-  const cfg = await fetch("/api/config").then((r) => r.json());
+  let cfg;
+  if (isStaticPreview) {
+    cfg = {
+      demo: true,
+      device: "Static preview",
+      negative: "worst quality, inconsistent motion, blurry, jittery, distorted, watermark, text",
+      max_seconds: 60,
+      camera: [{ id: "none", name: "Free", icon: "✦", prompt: "" }, { id: "orbit", name: "Orbit", icon: "↻", prompt: "" }, { id: "push_in", name: "Push In", icon: "⇥", prompt: "" }],
+      styles: [{ id: "none", name: "Natural", prompt: "" }, { id: "cinematic", name: "Cinematic", prompt: "" }, { id: "neon", name: "Neon Night", prompt: "" }],
+      aspects: ["16:9", "9:16", "1:1", "4:3"],
+    };
+    $("staticNotice").hidden = false;
+  } else {
+    cfg = await fetch("./api/config").then((r) => r.json());
+  }
   const dev = $("device");
   dev.textContent = cfg.demo ? "Demo mode · no AI model" : cfg.device;
   if (cfg.demo) dev.classList.add("demo");
@@ -96,6 +111,9 @@ $("steps").addEventListener("input", (e) => ($("stepsVal").textContent = e.targe
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   showError("");
+  if (isStaticPreview) {
+    return showError("This is a static preview. Run Driftcam locally to generate clips.");
+  }
   if (state.mode === "image" && !state.file) return showError("Choose a photo to animate first.");
   const fd = new FormData();
   fd.append("prompt", $("prompt").value);
@@ -111,7 +129,7 @@ $("form").addEventListener("submit", async (e) => {
   if (state.mode === "image" && state.file) fd.append("image", state.file);
 
   $("go").disabled = true;
-  const res = await fetch("/api/generate", { method: "POST", body: fd });
+  const res = await fetch("./api/generate", { method: "POST", body: fd });
   const job = await res.json();
   if (!res.ok) {
     $("go").disabled = false;
@@ -126,7 +144,7 @@ function track(id) {
   $("progress").hidden = false;
   clearInterval(state.polling);
   state.polling = setInterval(async () => {
-    const job = await fetch(`/api/jobs/${id}`).then((r) => r.json());
+    const job = await fetch(`./api/jobs/${id}`).then((r) => r.json());
     $("bar").style.width = Math.round(job.progress * 100) + "%";
     $("status").textContent = job.message;
     if (job.device) $("device").textContent = job.device;
@@ -159,24 +177,61 @@ function showError(msg) {
 }
 
 async function loadGallery() {
-  const items = await fetch("/api/gallery").then((r) => r.json());
+  const items = isStaticPreview
+    ? [
+        { id: "preview-1", prompt: "A lone surfer paddles out at sunrise", camera: "push_in", style: "cinematic", aspect: "16:9", seconds: 4, video: "" },
+        { id: "preview-2", prompt: "A neon-lit taxi crosses a rainy city street", camera: "tracking", style: "neon", aspect: "9:16", seconds: 6, video: "" },
+        { id: "preview-3", prompt: "Wildflowers moving slowly in an evening breeze", camera: "orbit", style: "natural", aspect: "1:1", seconds: 4, video: "" },
+      ]
+    : await fetch("./api/gallery").then((r) => r.json());
   const g = $("gallery");
   g.innerHTML = "";
-  for (const it of items) {
+  $("galleryCount").textContent = `${items.length} ${items.length === 1 ? "clip" : "clips"}`;
+  for (const [index, it] of items.entries()) {
     const card = document.createElement("div");
     card.className = "card";
-    card.innerHTML = `<video muted loop playsinline preload="metadata"></video>
-      <div class="meta"><p></p><div class="actions">
-        <a download>Download</a><button type="button">Delete</button></div></div>`;
+    card.innerHTML = `<div class="card-media">
+        <span class="clip-label"></span>
+        <span class="clip-duration"></span>
+        <video muted loop playsinline preload="metadata"></video>
+      </div>
+      <div class="meta">
+        <p class="prompt"></p>
+        <div class="clip-tags"></div>
+        <div class="actions">
+          <a download>Download</a><button type="button">Delete</button>
+        </div>
+      </div>`;
+    card.querySelector(".clip-label").textContent = `CLIP ${String(items.length - index).padStart(2, "0")}`;
+    card.querySelector(".clip-duration").textContent = `${it.seconds || 0}s`;
     const v = card.querySelector("video");
-    v.src = it.video;
-    v.onmouseenter = () => v.play().catch(() => {});
-    v.onmouseleave = () => v.pause();
-    v.onclick = () => play(it.video);
-    card.querySelector("p").textContent = it.prompt;
-    card.querySelector("a").href = it.video;
+    if (it.video) {
+      v.src = it.video;
+      v.onmouseenter = () => v.play().catch(() => {});
+      v.onmouseleave = () => v.pause();
+      v.onclick = () => play(it.video);
+    } else {
+      v.setAttribute("aria-label", "Static preview clip");
+    }
+    card.querySelector(".prompt").textContent = it.prompt;
+    const tags = card.querySelector(".clip-tags");
+    for (const label of [it.camera !== "none" ? it.camera : "Free camera", it.style !== "none" ? it.style : "Natural", it.aspect]) {
+      const tag = document.createElement("span");
+      tag.className = "clip-tag";
+      tag.textContent = label;
+      tags.append(tag);
+    }
+    card.querySelector("a").href = it.video || "#";
+    card.querySelector("a").addEventListener("click", (event) => {
+      if (!it.video) event.preventDefault();
+    });
     card.querySelector("button").onclick = async () => {
-      await fetch(`/api/gallery/${it.id}`, { method: "DELETE" });
+      if (isStaticPreview) {
+        card.remove();
+        $("galleryCount").textContent = `${g.querySelectorAll(".card").length} clips`;
+        return;
+      }
+      await fetch(`./api/gallery/${it.id}`, { method: "DELETE" });
       loadGallery();
     };
     g.append(card);
