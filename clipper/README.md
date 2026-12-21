@@ -57,8 +57,12 @@ upload system, which is free.
 2. Open **APIs & Services → Library**, search **YouTube Data API v3**, click **Enable**.
 3. Open **Google Auth Platform** (called "OAuth consent screen" on some accounts):
    - Click **Get started**, fill in an app name and your email, and pick **External**.
-   - Under **Audience**, click **Publish app** so it's "In production". If you leave it
-     in "Testing", Google signs you out every 7 days.
+   - Under **Audience**, check that the Google account that owns your YouTube channel
+     is listed as a **test user** (add it with **+ Add users** if not).
+   - Leave the app in **Testing**. ("Publish app" needs a website and privacy policy
+     page, which you don't need.) In Testing, Google signs the clipper out about
+     every 7 days: the window then says **POSTING PAUSED**. Run `start.bat youtube`
+     again and waiting clips post on their own within 30 minutes. You don't need to restart.
 4. Go to **Clients → Create client**, choose **Desktop app**, create it and
    **download the JSON** file.
 5. Rename that file to `client_secret.json` and put it in this `clipper` folder.

@@ -22,6 +22,10 @@ class QuotaError(Exception):
     """The platform's posting allowance is used up for now."""
 
 
+class NeedsSignIn(Exception):
+    """The saved sign-in stopped working; the user has to connect again."""
+
+
 def read_info(folder):
     with _info_lock:
         return json.loads((Path(folder) / "info.json").read_text(encoding="utf-8"))
@@ -81,16 +85,23 @@ class AutoPoster:
     def __init__(self, name, cfg, data_dir, clips_root):
         self.name, self.cfg, self.clips_root = name, cfg, Path(clips_root)
         self.mod = platform_module(name)
+        self.data_dir = data_dir
         self.max = cfg[f"{name}_max_per_day"]
         self.lock = threading.Lock()
         self.blocked_until = 0.0
         self.client = None
-        try:
-            self.client = self.mod.connect(data_dir)
-            log(name, f"auto-posting to: {self.mod.account_name(self.client)} (max {self.max} per 24h)")
-        except Exception as e:
-            log(name, f"posting off: {e}")
+        self._connect(quiet=False)
         threading.Thread(target=self._retry_loop, daemon=True).start()
+
+    def _connect(self, quiet=True):
+        try:
+            self.client = self.mod.connect(self.data_dir)
+            log(self.name, f"{'reconnected' if quiet else 'auto-posting'} to: "
+                           f"{self.mod.account_name(self.client)} (max {self.max} per 24h)")
+        except Exception as e:
+            self.client = None
+            if not quiet:
+                log(self.name, f"posting off: {e}")
 
     def new_clip(self, folder):
         set_status(folder, self.name, {"status": "waiting"})
@@ -106,6 +117,11 @@ class AutoPoster:
             try:
                 url = self.mod.post_clip(self.client, folder, self.cfg)
                 log(self.name, f"POSTED -> {url}")
+            except NeedsSignIn as e:
+                # Keep the clip waiting; it posts once you sign in again.
+                self.client = None
+                set_status(folder, self.name, {"status": "waiting"})
+                log(self.name, f"POSTING PAUSED: {e}")
             except QuotaError as e:
                 self.blocked_until = time.time() + 3600 * 3
                 set_status(folder, self.name, {"status": "waiting"})
@@ -117,6 +133,8 @@ class AutoPoster:
     def _retry_loop(self):
         while True:
             time.sleep(1800)
+            if not self.client:
+                self._connect()  # picks up a fresh sign-in without restarting
             if not self.client:
                 continue
             for f in sorted(self.clips_root.glob("*/*/info.json")):

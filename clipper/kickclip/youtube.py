@@ -10,7 +10,7 @@ import random
 import time
 from pathlib import Path
 
-from .posting import QuotaError, mark_posted, read_info, set_status
+from .posting import NeedsSignIn, QuotaError, mark_posted, read_info, set_status
 from .util import log
 
 NAME = "youtube"
@@ -55,9 +55,23 @@ def connect(data_dir):
         raise RuntimeError("YouTube isn't connected yet; run: start.bat youtube")
     creds = Credentials.from_authorized_user_file(str(token), SCOPES)
     if not creds.valid:
-        creds.refresh(Request())
+        try:
+            creds.refresh(Request())
+        except Exception as e:
+            if _is_signin_error(e):
+                raise NeedsSignIn(SIGNIN_EXPIRED) from e
+            raise
         token.write_text(creds.to_json())
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
+
+
+SIGNIN_EXPIRED = ("YouTube sign-in expired (Google does this every 7 days while your Google app "
+                  "is in Testing). Run: start.bat youtube   Waiting clips will post after that.")
+
+
+def _is_signin_error(e):
+    from google.auth.exceptions import RefreshError
+    return isinstance(e, RefreshError) or "invalid_grant" in str(e)
 
 
 def account_name(svc):
@@ -148,9 +162,14 @@ def post_clip(svc, folder, cfg, title=None):
     if "#shorts" not in title.lower():
         title = (title + " #shorts")[:100]
     set_status(folder, NAME, {"status": "posting"})
-    vid = upload(svc, Path(folder) / "vertical.mp4", title, make_description(info, cfg),
-                 [info["channel"], "kick", "shorts", "clips"], cfg["youtube_privacy"],
-                 cfg["youtube_category"])
+    try:
+        vid = upload(svc, Path(folder) / "vertical.mp4", title, make_description(info, cfg),
+                     [info["channel"], "kick", "shorts", "clips"], cfg["youtube_privacy"],
+                     cfg["youtube_category"])
+    except Exception as e:
+        if _is_signin_error(e):
+            raise NeedsSignIn(SIGNIN_EXPIRED) from e
+        raise
     url = f"https://youtube.com/shorts/{vid}"
     extra = {}
     if cfg["youtube_privacy"] != "private":
