@@ -79,7 +79,7 @@ review mode (below).
 
 ### Choosing what gets posted
 
-These modes work the same for `youtube_mode` and `instagram_mode`:
+These modes work the same for `youtube_mode`, `instagram_mode` and `tiktok_mode`:
 
 | Mode | What happens |
 |---|---|
@@ -137,6 +137,52 @@ The clipper stops at `instagram_max_per_day` (default 20). Other settings:
 `instagram_api_version` (Meta's API version, `v24.0`; only change it if Instagram
 says the version is too old, then run `start.bat instagram` again).
 
+## TikTok posting
+
+Each new clip goes to TikTok with the same chat-based title and hashtags. This
+uses TikTok's official Content Posting API, which is free.
+
+### Draft or direct
+
+TikTok is stricter than the other two. Until TikTok approves your app in its
+review, it won't let the app post publicly. Pick how clips arrive with
+`tiktok_post_as`:
+
+| `tiktok_post_as` | What happens |
+|---|---|
+| `"draft"` (default) | the clip lands in your TikTok inbox. Open TikTok, add a trending sound if you like, tap **Post**. Works on a public account right away |
+| `"direct"` | posted straight to your profile, no taps needed. Before TikTok's approval, this only works if your account is **private**, and posts come out "only me" |
+
+Once TikTok approves your app, switch to `"direct"` for fully automatic posting.
+
+### One-time setup (about 15 minutes)
+
+1. Go to [developers.tiktok.com](https://developers.tiktok.com/), log in, and
+   **create an app** (Manage apps → Connect an app). Choose **Desktop** as the platform.
+2. Add the products **Login Kit** and **Content Posting API**.
+   - Under Login Kit, add this **Redirect URI**: `http://localhost:8723/callback/`
+   - Under Content Posting API, turn on **Direct Post** if you want direct mode.
+   - Make sure the scopes `user.info.basic`, `video.upload` and `video.publish` are added.
+3. To try it straight away, use the app's **Sandbox** and add your own TikTok
+   account as a **target user**. To post for real, submit the app for review
+   (describe it as "posts my own stream clips to my own TikTok account").
+4. Copy the app's **Client key** and **Client secret**.
+5. Run `start.bat tiktok` from a Command Prompt in this folder, paste the key and secret,
+   then log in to TikTok in the browser that opens and tap **Authorize**.
+
+The sign-in is saved in `data/tiktok.json` and renews itself. Keep that file
+private. If it ever stops working, run `start.bat tiktok` again.
+
+### Getting approved for public posting
+
+In the developer portal, submit your app for review, and for public Direct Post
+apply for TikTok's Content Posting audit. Until then use draft mode.
+
+Other settings: `tiktok_privacy` (for direct mode: `"PUBLIC_TO_EVERYONE"`,
+`"MUTUAL_FOLLOW_FRIENDS"`, `"FOLLOWER_OF_CREATOR"` or `"SELF_ONLY"`. If your
+account can't use the one you picked, the clipper uses "only me" and says so),
+`tiktok_max_per_day` (default 10), `tiktok_caption` (`{title}`, `{channel}`, `{link}`, `{tags}`).
+
 ## Settings (`config.json`)
 
 | Setting | Default | What it does |
@@ -164,7 +210,6 @@ Change a setting, then close the window and start it again.
   it reads the chat by checking it every second instead, and says so in the
   window. Both work for spotting spikes.
 - The first clip with captions downloads the free speech model (about 500 MB, once).
-- TikTok posting comes next.
 
 ## Files
 
@@ -178,6 +223,7 @@ kickclip/editor.py     cuts, makes the vertical version, adds captions
 kickclip/posting.py    daily limits and retries shared by all platforms
 kickclip/youtube.py    YouTube sign-in, titles and uploads
 kickclip/instagram.py  Instagram sign-in and Reels uploads
+kickclip/tiktok.py     TikTok sign-in and uploads (draft or direct)
 kickclip/review.py     the review-before-posting screen
 kickclip/selftest.py   the fake-stream test
 ```

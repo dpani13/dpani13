@@ -4,6 +4,7 @@
     python run.py --test     fake stream + fake chat, to check everything works
     python run.py --youtube  connect your YouTube channel (one time)
     python run.py --instagram connect your Instagram account (one time)
+    python run.py --tiktok   connect your TikTok account (one time)
     python run.py --review   look at new clips and choose which to post
 """
 import argparse
@@ -56,6 +57,11 @@ DEFAULTS = {
     "instagram_caption": "{title}\n\nCredit: {channel} live on {link}\n\n{tags}",
     "instagram_share_to_feed": True,
     "instagram_api_version": "v24.0",
+    "tiktok_mode": "auto",
+    "tiktok_post_as": "draft",
+    "tiktok_privacy": "PUBLIC_TO_EVERYONE",
+    "tiktok_max_per_day": 10,
+    "tiktok_caption": "{title} {tags}",
 }
 
 
@@ -196,6 +202,7 @@ def main():
     ap.add_argument("--test", action="store_true", help="run on a fake stream to check setup")
     ap.add_argument("--youtube", action="store_true", help="connect your YouTube channel")
     ap.add_argument("--instagram", action="store_true", help="connect your Instagram account")
+    ap.add_argument("--tiktok", action="store_true", help="connect your TikTok account")
     ap.add_argument("--review", action="store_true", help="review and post saved clips")
     args = ap.parse_args()
 
@@ -215,13 +222,16 @@ def main():
     if args.instagram:
         from .instagram import setup as ig_setup
         sys.exit(ig_setup(ROOT, data_dir, cfg["instagram_api_version"]))
+    if args.tiktok:
+        from .tiktok import setup as tt_setup
+        sys.exit(tt_setup(ROOT, data_dir))
     if args.review:
         from .review import run_review
         sys.exit(run_review(cfg, data_dir, clips_root))
 
     from .posting import AutoPoster
     on_clip = []
-    for platform in ("youtube", "instagram"):
+    for platform in ("youtube", "instagram", "tiktok"):
         mode = cfg[f"{platform}_mode"]
         if mode == "auto":
             on_clip.append(AutoPoster(platform, cfg, data_dir, clips_root).new_clip)

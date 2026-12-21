@@ -4,6 +4,7 @@ rem   start.bat          watch the channels in config.json
 rem   start.bat test     2-minute self-test with a fake stream
 rem   start.bat youtube  connect your YouTube channel (one time)
 rem   start.bat instagram connect your Instagram account (one time)
+rem   start.bat tiktok   connect your TikTok account (one time)
 rem   start.bat review   look at new clips and choose which to post
 cd /d "%~dp0"
 if exist .venv goto update
@@ -44,6 +45,7 @@ pip install -q -r requirements.txt
 if /I "%~1"=="test" ( python run.py --test & goto end )
 if /I "%~1"=="youtube" ( python run.py --youtube & goto end )
 if /I "%~1"=="instagram" ( python run.py --instagram & goto end )
+if /I "%~1"=="tiktok" ( python run.py --tiktok & goto end )
 if /I "%~1"=="review" ( python run.py --review & goto end )
 python run.py
 :end

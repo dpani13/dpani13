@@ -9,7 +9,7 @@ from .posting import QuotaError, platform_module, set_status
 from .util import log
 from .youtube import make_title
 
-PLATFORMS = ("youtube", "instagram")
+PLATFORMS = ("youtube", "instagram", "tiktok")
 UNPOSTED = (None, "waiting", "review", "failed", "posting")
 
 
@@ -37,7 +37,7 @@ def run_review(cfg, data_dir, clips_root):
         except Exception as e:
             log("review", f"{name}: {e}")
     if not clients:
-        log("review", "no platform is connected; run 'start.bat youtube' or 'start.bat instagram'")
+        log("review", "no platform is connected; run 'start.bat youtube', 'start.bat instagram' or 'start.bat tiktok'")
         return 1
 
     todo = []

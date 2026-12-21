@@ -68,6 +68,8 @@ def platform_module(name):
         from . import youtube as m
     elif name == "instagram":
         from . import instagram as m
+    elif name == "tiktok":
+        from . import tiktok as m
     else:
         raise ValueError(name)
     return m
