@@ -1,7 +1,7 @@
 """Renders shots with Google's Veo 3.1 Lite through fal.ai, a paid service.
 
-Money rules: the cost is recorded before each request, a request that would pass the monthly
-limit is refused, and accepted jobs are saved so a restart collects them instead of paying again.
+Money rules: the cost is recorded before each request, a request that would pass the optional
+monthly limit is refused, and accepted jobs are saved so a restart collects them instead of paying again.
 
 WORLDLOOP_DEMO=1 draws free placeholder shots instead.
 """
@@ -76,7 +76,8 @@ class CloudRenderer:
             raise Waiting("Add your fal.ai key to the .env file")
         unpaid = sum(not self._file(rid, i).exists() and not self.store.job(rid, i) for i in range(count))
         s = self.store.settings()
-        if self.store.spent() + unpaid * shot_cost(s["quality"]) > s["monthly_limit"] + 1e-9:
+        limit = s["monthly_limit"]
+        if limit is not None and self.store.spent() + unpaid * shot_cost(s["quality"]) > limit + 1e-9:
             raise Waiting("Monthly spending limit reached")
 
     # ---- fal.ai ----

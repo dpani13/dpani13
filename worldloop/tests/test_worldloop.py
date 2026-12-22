@@ -255,6 +255,12 @@ def test_monthly_limit(cloud):
     assert len(cloud.http.posts) == 2
 
 
+def test_no_limit_by_default(cloud):
+    assert cloud.store.settings()["monthly_limit"] is None
+    assert cloud.store.reserve(5000, None)
+    cloud.ready(1, 3)
+
+
 def test_refused_is_free_but_failed_job_stays_counted(cloud):
     cloud.http.submit_code = 401
     with pytest.raises(RenderError, match="key"):

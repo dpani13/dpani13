@@ -20,8 +20,8 @@ check them before you add money.
 
 Rejected Reels cost the same as posted ones.
 
-Worldloop stops paying for shots at your **monthly spending limit** ($15 to begin with). That total is
-its own estimate, so also turn off automatic top-up at fal.ai and keep only a small balance there.
+There is no spending limit unless you set one under **Monthly spending limit**. Without one, the balance
+you keep at fal.ai is what holds spending back, so turn off automatic top-up there.
 If fal changes its prices, update `PRICES` in `app/render.py`.
 
 ## Start it

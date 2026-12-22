@@ -18,7 +18,7 @@ DEFAULTS = {
     "post_enabled": False,     # publish at the times below
     "need_approval": True,
     "quality": "720p",
-    "monthly_limit": 15,       # US dollars, enforced before every paid request
+    "monthly_limit": None,     # optional, in US dollars; None means no limit
     "queue_size": 5,
     "post_times": ["18:00"],   # this computer's local time
 }
@@ -107,8 +107,9 @@ class Store:
                 raise ValueError("Quality must be 720p or 1080p.")
             s["quality"] = new["quality"]
         if "monthly_limit" in new:
-            if type(new["monthly_limit"]) not in (int, float) or not 0 <= new["monthly_limit"] <= 1000:
-                raise ValueError("The monthly limit must be between $0 and $1,000.")
+            limit = new["monthly_limit"]
+            if limit is not None and (type(limit) not in (int, float) or not 0 <= limit <= 1000):
+                raise ValueError("The monthly limit must be between $0 and $1,000, or blank for none.")
             s["monthly_limit"] = new["monthly_limit"]
         if "post_times" in new:
             times = new["post_times"]
@@ -134,10 +135,10 @@ class Store:
                                 (time.strftime("%Y-%m"),)).fetchone()
         return round(r["t"], 4)
 
-    def reserve(self, usd: float, limit: float) -> int | None:
+    def reserve(self, usd: float, limit: float | None) -> int | None:
         """Record a cost before it happens, or return None if it would pass the limit."""
         with self.lock:
-            if self.spent() + usd > limit + 1e-9:
+            if limit is not None and self.spent() + usd > limit + 1e-9:
                 return None
             return self.db.execute("INSERT INTO spend(month,usd) VALUES(?,?)",
                                    (time.strftime("%Y-%m"), usd)).lastrowid
