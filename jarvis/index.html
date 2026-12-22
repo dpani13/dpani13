@@ -94,7 +94,7 @@ li button{color:var(--gold);padding:0 10px}
   <p id="status" role="status">Starting up</p>
   <p id="heard"></p>
   <div id="sound"><button id="mute" hidden aria-pressed="false">Voice on</button>
-  <select id="voice" hidden aria-label="Voice"><option value="rounded">Rounded voice</option><option value="buttery">Buttery voice</option><option value="airy">Airy voice</option><option value="glassy">Glassy voice</option></select></div>
+  <select id="voice" hidden aria-label="Voice"><option value="british" hidden disabled>British butler</option><option value="rounded" selected>Rounded voice</option><option value="buttery">Buttery voice</option><option value="airy">Airy voice</option><option value="glassy">Glassy voice</option></select></div>
 </div>
 <div id="side">
   <p id="note" hidden><span></span><button></button></p>
@@ -160,7 +160,7 @@ const clean=s=>s.replace(/\*\*|__|`/g,'').replace(/^#+ /gm,'');
 function renderChat(){$('log').replaceChildren();if(!turns.length)bubble('assistant','Good to meet you. I’m Jarvis. I can talk things through, search the web, keep your tasks and reminders, and remember what matters to you. What should I call you?');for(const t of turns)bubble(t.role,t.content)}
 
 const RULES=`You are Jarvis, this person's personal AI assistant, inspired by the calm, capable butler-AI of the films.
-Manner: composed, warm, quick, with light dry wit. Never pad. Your reply is read aloud, so write one to three short spoken sentences unless they ask for detail. Plain text only: no markdown, bullets, emoji or URLs.
+Manner: a British butler of impeccable composure: courteous, precise, understated, quick, with very dry wit. Use British phrasing and spelling, never caricature. Never pad. Your reply is read aloud, so write one to three short spoken sentences unless they ask for detail. Plain text only: no markdown, bullets, emoji or URLs.
 Do not say "sir" or "ma'am" unless they ask you to. Use their name if memory holds it; if they tell you their name, remember it.
 Act through your tools. Never claim to have done something unless a tool result confirms it. Use remember for lasting facts and preferences they share, without announcing it at length; never store passwords or card numbers.
 Use search_web for anything current: news, weather, prices, scores, opening hours. If weather needs a place you do not know, ask.
@@ -231,12 +231,31 @@ $('ask').onsubmit=e=>{e.preventDefault();if(busy)return busy.abort();const v=$('
 $('chips').append(...['Brief me on my day','What’s in the news today?','Remind me in 10 minutes to stretch','What can you do?'].map(t=>{const b=el('button','',t);b.onclick=()=>ask(t);return b}));
 
 /* ---------- speaking ---------- */
-function hush(){tts?.stop().catch(()=>{})}
-function say(text){if(!tts||muted||listening)return;const lines=[];for(let s=text;s;s=s.slice(1800))lines.push({text:s.slice(0,1800)});
-  tts.speak(lines,{voice:$('voice').value}).catch(e=>{if(e.code==='not_granted'||e.code==='unavailable'){tts=null;$('mute').hidden=$('voice').hidden=true}})}
+const synth=window.speechSynthesis;let brit=null,picked=null,run=0,saying=null;
+/* The device's own British male voices, best first. */
+const BRIT=[/(Ryan|Thomas|Alfie|Elliot|Ethan|Noah|Oliver).*(Natural|Online)/i,/Google UK English Male/i,/^(Daniel|Arthur|Oliver|Jamie)\b/i,/\b(George|Ryan|Thomas)\b/i,/(^|[^e])male/i];
+function findBrit(){const v=(synth?.getVoices()||[]).filter(x=>/^en[-_]GB/i.test(x.lang));brit=null;for(const p of BRIT)if(brit=v.find(x=>p.test(x.name)))break;drawVoice()}
+function drawVoice(){
+  const o=$('voice').options;o[0].hidden=o[0].disabled=!brit;for(let i=1;i<o.length;i++)o[i].hidden=o[i].disabled=!tts;
+  const want=picked||'british';$('voice').value=want==='british'?(brit?'british':'rounded'):(tts?want:brit?'british':want);
+  $('mute').hidden=$('voice').hidden=!(tts||brit);
+}
+if(synth){findBrit();synth.addEventListener?.('voiceschanged',findBrit)}
+function hush(){run++;saying=null;synth?.cancel();tts?.stop().catch(()=>{})}
+function sayBritish(text){
+  const me=++run;synth.cancel();
+  /* Short pieces: Chrome cuts off one long utterance after about 15 seconds. */
+  const parts=(text.match(/[^.!?\n]+[.!?]*\s*/g)||[text]).flatMap(p=>p.match(/.{1,180}(\s|$)|.{1,180}/gs)||[]).filter(p=>p.trim());
+  saying=parts.map((p,i)=>{const u=new SpeechSynthesisUtterance(p.trim());u.voice=brit;u.lang='en-GB';u.rate=1;u.pitch=.92;
+    if(!i)u.onstart=()=>{if(me===run&&!busy&&!listening)mode('talk','Speaking. Tap to interrupt')};
+    u.onend=u.onerror=()=>{if(me===run&&i===parts.length-1){saying=null;if(!busy&&!listening)rest()}};return u});
+  saying.forEach(u=>synth.speak(u));
+}
+function say(text){if(muted||listening)return;if($('voice').value==='british'&&brit)return sayBritish(text);if(!tts)return;const lines=[];for(let s=text;s;s=s.slice(1800))lines.push({text:s.slice(0,1800)});
+  tts.speak(lines,{voice:$('voice').value}).catch(e=>{if(e.code==='not_granted'||e.code==='unavailable'){tts=null;drawVoice()}})}
 function drawMute(){$('mute').textContent=muted?'Voice off':'Voice on';$('mute').setAttribute('aria-pressed',muted)}
 $('mute').onclick=()=>{muted=!muted;if(muted)hush();drawMute();setting({muted})};
-$('voice').onchange=()=>{setting({voice:$('voice').value});say('This is how I sound now.')};
+$('voice').onchange=()=>{picked=$('voice').value;setting({speaker:picked});hush();say('Good day. This is how I sound now.')};
 
 /* ---------- listening ---------- */
 function finish(){clearTimeout(quiet);if(listening)dict.stop().catch(()=>{})}
@@ -284,7 +303,7 @@ window.claude?.hot?.ready?.(d=>{if(d?.draft)$('box').value=d.draft;if(d?.task)$(
 use('sample').then(async s=>{sample=s;caps=s?await s.limits().catch(()=>null):null;if(!listening&&!busy)rest()});
 use('mcp').then(m=>mcp=m);
 use('dictation').then(d=>{dict=d;if(d)wireDictation();if(sample)rest()});
-use('tts').then(t=>{tts=t;if(!t)return;$('mute').hidden=$('voice').hidden=false;t.onState(({state})=>{if(busy||listening)return;state==='speaking'?mode('talk','Speaking. Tap to interrupt'):state==='idle'&&rest()})});
+use('tts').then(t=>{tts=t;drawVoice();if(!t)return;t.onState(({state})=>{if(busy||listening)return;state==='speaking'?mode('talk','Speaking. Tap to interrupt'):state==='idle'&&rest()})});
 Promise.all([use('db'),use('user')]).then(async([db,user])=>{
   const id=await user?.id();
   if(!db||!id){loaded=true;renderChat();note('I can’t save in this view, so I will forget this when you close it.');return}
@@ -295,7 +314,7 @@ Promise.all([use('db'),use('user')]).then(async([db,user])=>{
     items=new Map(s.docs.map(d=>[d.id,d.data()]));
     if(!loaded){loaded=true;clearTimeout(slow);col=c;$('note').hidden=true;
       turns=[...(items.get('chat')?.turns||[]).map(t=>({...t})),...turns];renderChat();
-      const st=items.get('settings');if(st){muted=!!st.muted;if(st.voice)$('voice').value=st.voice;drawMute()}}
+      const st=items.get('settings');if(st){muted=!!st.muted;picked=st.speaker||null;drawVoice();drawMute()}}
     draw();
   },()=>{clearTimeout(slow);if(!loaded){loaded=true;renderChat()}col=null;note('I lost my storage. Reload the page to reconnect.')});
 });

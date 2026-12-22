@@ -6,7 +6,8 @@ nothing to install and no API key: it uses the Claude account of whoever opens i
 - Talk (tap the reactor or press Space) or type. It answers aloud.
 - Web search, tasks, reminders, long-term memory, and lookup of WhisperAI recordings.
 - Reminders go off only while the page is open.
-- Voice input and output need Chrome or Edge, or the Claude desktop app. Typing works elsewhere.
+- The default voice is the best British male voice the device offers; without one it uses a Claude voice.
+- Voice input needs Chrome or Edge, or the Claude desktop app. Typing works elsewhere.
 
 `index.html` is the whole app. It relies on these page capabilities, declared when
 it is published: `sample` (with `webSearch`), `tts`, `dictation`, `db`, `user` and
