@@ -1,9 +1,6 @@
 __pycache__/
 *.pyc
-.venv/
-venv/
-outputs/
-uploads/
 .env
+# Clipper: settings, sign-in tokens and clips stay on your computer
 clipper_data/
 .venv-clipper/

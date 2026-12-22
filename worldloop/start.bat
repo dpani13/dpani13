@@ -1,12 +1,12 @@
 @echo off
 setlocal
-REM Driftcam launcher for Windows. First run installs everything (several GB).
+REM Worldloop launcher for Windows. First run installs everything (several GB).
 cd /d "%~dp0"
 
-if "%1"=="demo" set DRIFTCAM_DEMO=1
+if "%1"=="demo" goto demo
 
 REM A finished, GPU-ready install leaves this marker. Without it we (re)build the environment.
-if exist .venv\driftcam-ready goto run
+if exist .venv\worldloop-ready goto run
 
 REM PyTorch's GPU builds only exist for certain Python versions, so pick one of those.
 set PY=
@@ -17,7 +17,7 @@ for %%V in (3.12 3.13 3.11) do (
 )
 if not defined PY (
   echo.
-  echo Driftcam needs Python 3.12 ^(newer versions like 3.15 don't have GPU PyTorch yet^).
+  echo Worldloop needs Python 3.12 ^(newer versions like 3.15 don't have GPU PyTorch yet^).
   echo Install it from https://www.python.org/downloads/release/python-3120/
   echo You can keep your other Python installed. Then run start.bat again.
   pause
@@ -46,7 +46,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo ok> .venv\driftcam-ready
+echo ok> .venv\worldloop-ready
 goto launch
 
 :run
@@ -55,10 +55,17 @@ REM Pick up any packages added since the last run (quick when nothing changed).
 pip install -q -r requirements.txt
 
 :launch
-start "" http://localhost:8000
-python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
+start "" http://localhost:8001
+python -m uvicorn app.server:app --host 127.0.0.1 --port 8001
 pause
 exit /b 0
+
+:demo
+set WORLDLOOP_DEMO=1
+if not exist .venv-demo py -3 -m venv .venv-demo || goto fail
+call .venv-demo\Scripts\activate.bat
+pip install -q -r requirements-demo.txt || goto fail
+goto launch
 
 :fail
 echo.

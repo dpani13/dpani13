@@ -1,0 +1,6 @@
+fastapi>=0.110
+uvicorn>=0.29
+pillow>=10.1
+numpy>=1.26
+imageio-ffmpeg>=0.5
+requests>=2.31
