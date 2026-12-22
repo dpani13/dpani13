@@ -1,0 +1,14 @@
+# Jarvis
+
+A personal voice assistant that runs as a private page on claude.ai. There is
+nothing to install and no API key: it uses the Claude account of whoever opens it.
+
+- Talk (tap the reactor or press Space) or type. It answers aloud.
+- Web search, tasks, reminders, long-term memory, and lookup of WhisperAI recordings.
+- Reminders go off only while the page is open.
+- Voice input and output need Chrome or Edge, or the Claude desktop app. Typing works elsewhere.
+
+`index.html` is the whole app. It relies on these page capabilities, declared when
+it is published: `sample` (with `webSearch`), `tts`, `dictation`, `db`, `user` and
+`mcp` (WhisperAI, read-only tools). Opened straight from disk it shows the
+interface, but cannot think, speak or save.
