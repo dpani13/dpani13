@@ -1,7 +1,7 @@
 # Worldloop
 
 Makes original "surreal AI worlds" Reels on your own graphics card and posts them
-to your Instagram on a schedule. It is separate from Driftcam and shares no code with it.
+to your Instagram on a schedule.
 
 Each Reel is about 10 seconds, 1080×1920: three AI-rendered shots of one impossible place,
 a text hook, an original ambient soundtrack, and an ending that loops into the start.
