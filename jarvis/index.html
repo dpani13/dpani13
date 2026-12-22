@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Jarvis</title>
-<meta name="claude:search" content="A personal voice assistant in the spirit of a film AI butler. Tap the glowing reactor and talk, or type; it answers aloud, searches the web, sets reminders, keeps a task list, looks up transcribed recordings and remembers what it is told. Crimson armour panel with gold hardware and a pale glowing arc reactor. Also: AI assistant, voice chat, digital butler.">
+<meta name="claude:search" content="A personal voice assistant in the spirit of a film AI butler. Tap the glowing reactor and talk, or type; it answers aloud, searches the web, sets reminders, keeps a task list, looks up transcribed recordings, reads photos and text files, writes code and long answers, keeps separate chats and remembers what it is told. Crimson armour panel with gold hardware and a pale glowing arc reactor. Also: AI assistant, voice chat, digital butler.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&display=swap">
 <style>
@@ -44,6 +44,21 @@ section{flex:1;min-height:0;overflow-y:auto;padding:18px}
 .msg.ai{align-self:flex-start;font-size:17px}
 .msg a{display:block;color:var(--gold);font-size:14px;margin-top:4px}
 .act{align-self:flex-start;color:var(--gold);font-size:14px}
+textarea{flex:1;font:inherit;color:inherit;min-height:48px;max-height:180px;resize:none;background:#3a1113;border:1px solid var(--line);border-radius:8px;padding:11px 14px}
+textarea::placeholder{color:#c99a8c}
+#ask{align-items:flex-end;padding-bottom:8px}
+#extra{display:flex;gap:8px;padding:0 16px 14px;align-items:center;overflow-x:auto}
+#extra button{flex:none;color:var(--soft);border:1px solid var(--line);border-radius:8px;padding:0 14px}
+#extra button[aria-pressed=true]{background:var(--gold);color:#2a0709;font-weight:600}
+#files{display:flex;gap:6px;flex:none}
+.md{white-space:normal;max-width:100%;width:100%}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
+.md h1,.md h2,.md h3{font-size:20px;line-height:1.25;margin:18px 0 8px}
+.md ul,.md ol{list-style:revert;padding-left:24px}.md li{display:list-item;border:0;padding:2px 0}
+.md a{display:inline;font-size:inherit}
+.md pre{overflow-x:auto;background:#160506;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:14px}.md code{font-family:ui-monospace,Consolas,monospace;font-size:.9em}
+.md table{display:block;overflow-x:auto;border-collapse:collapse}.md td,.md th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+.md blockquote{margin-inline:0;padding-left:14px;border-left:1px solid var(--soft);color:var(--soft)}
+.copy{align-self:flex-start;color:var(--soft);font-size:14px;padding:0 8px 0 0;margin-top:-10px}
 #chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px}
 #chips button{flex:none;border:1px solid var(--line);border-radius:22px;padding:0 16px;color:var(--soft)}
 #chips button:hover{border-color:var(--gold);color:var(--ink)}
@@ -60,7 +75,7 @@ li button{color:var(--gold);padding:0 10px}
 .empty{color:var(--soft)}
 #note{margin:0;background:var(--gold);color:#2a0709;padding:8px 16px;display:flex;align-items:center;gap:10px;font-weight:500}
 #note span{flex:1}#note button{font-weight:700;text-decoration:underline}
-@media(max-width:680px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38%) minmax(0,1fr)}#suit{padding:12px}h1{position:absolute;left:16px;top:14px;font-size:26px}#sound{position:absolute;right:12px;top:10px}#voice{display:none}#heard{min-height:0;margin:0;max-height:3em;overflow:hidden}#status{font-size:17px}}
+@media(max-width:680px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38%) minmax(0,1fr)}#suit{padding:12px}h1{position:absolute;left:16px;top:14px;font-size:26px}nav{padding:0 4px}nav button{font-size:14px;padding:12px 2px}#sound{position:absolute;right:12px;top:10px}#voice{display:none}#heard{min-height:0;margin:0;max-height:3em;overflow:hidden}#status{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.spin,.heart{animation:none!important}}
 </style>
 </head>
@@ -100,13 +115,17 @@ li button{color:var(--gold);padding:0 10px}
   <p id="note" hidden><span></span><button></button></p>
   <nav role="tablist" id="tabs"></nav>
   <section id="p-talk"><div id="log" aria-live="polite"></div></section>
+  <section id="p-chats" hidden><ul id="l-chats"></ul></section>
   <section id="p-task" hidden><form id="addtask"><input id="tasktext" placeholder="Add a task" aria-label="New task" maxlength="300"><button>Add</button></form><ul id="l-task"></ul></section>
   <section id="p-reminder" hidden><ul id="l-reminder"></ul></section>
   <section id="p-memory" hidden><ul id="l-memory"></ul></section>
   <div id="chips"></div>
-  <form id="ask"><input id="box" placeholder="Ask Jarvis anything" aria-label="Message" autocomplete="off" maxlength="8000"><button id="send">Send</button></form>
+  <form id="ask"><textarea id="box" rows="1" placeholder="Ask Jarvis anything" aria-label="Message" maxlength="60000"></textarea><button id="send">Send</button></form>
+  <div id="extra"><button id="attach">Add file</button><input id="pick" type="file" multiple hidden><button id="deep" aria-pressed="false">Think deeper</button><button id="fresh">New chat</button><div id="files"></div></div>
 </div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -131,20 +150,27 @@ $('note').lastChild.onclick=()=>{$('note').hidden=true;const f=noteFn;noteFn=nul
 function write(fn){if(!col)return;sinceWrite=sinceWrite.then(fn).catch(e=>note(e.code==='quota_exceeded'?'Storage is full. Delete some items so I can save again.':'That change was not saved. I will keep it only until you close this page.'))}
 function put(id,data){items.set(id,data);draw();write(()=>col.doc(id).set(data))}
 function drop(id,undo=true){const old=items.get(id);if(!old)return false;items.delete(id);draw();write(()=>col.doc(id).delete());
-  if(undo)note(`Removed “${old.text.slice(0,60)}”`,'Undo',()=>put(id,old),12000);return true}
-const list=k=>[...items].filter(([,v])=>v.kind===k).map(([id,v])=>({id,...v})).sort((a,b)=>(a.due||a.at)-(b.due||b.at));
-function saveChat(){turns=turns.slice(-40);const data={kind:'chat',turns:turns.map(t=>({role:t.role,content:t.content.slice(0,5000)}))};items.set('chat',data);write(()=>col.doc('chat').set(data))}
+  if(undo)note(`Removed “${(old.text||old.title||'chat').slice(0,60)}”`,'Undo',()=>put(id,old),12000);return true}
+const list=k=>[...items].filter(([,v])=>v.kind===k).map(([id,v])=>({id,...v})).sort((a,b)=>(a.due||a.at||0)-(b.due||b.at||0));
+let chatId='chat';
+const bytes=x=>new Blob([x]).size;
+/* The newest turns that fit in max bytes, starting on a user turn. */
+function recent(max,count){let n=0,i=turns.length;while(i>0&&turns.length-i<count&&(n+=bytes(turns[i-1].content)+40)<max)i--;while(i<turns.length-1&&turns[i].role!=='user')i++;return turns.slice(i)}
+function saveChat(){if(!turns.length)return;const first=turns.find(t=>t.role==='user');put(chatId,{kind:'chat',at:Date.now(),title:items.get(chatId)?.title||(first?.show||first?.content||'Reminder').slice(0,80),turns:recent(200000,200).map(t=>({...t}))})}
+function openChat(id){if(busy)busy.abort();hush();chatId=id;turns=(items.get(id)?.turns||[]).map(t=>({...t}));renderChat();show('talk')}
+function newChat(){openChat(uid());$('box').focus()}
 function setting(p){put('settings',{...(items.get('settings')||{}),kind:'settings',...p})}
 
 /* ---------- lists ---------- */
-const TABS=[['talk','Talk'],['task','Tasks'],['reminder','Reminders'],['memory','Memory']];
+const TABS=[['talk','Talk'],['chats','Chats'],['task','Tasks'],['reminder','Reminders'],['memory','Memory']];
 let tab='talk';
 $('tabs').append(...TABS.map(([k,n])=>{const b=el('button','',n);b.id='t-'+k;b.setAttribute('role','tab');b.onclick=()=>show(k);return b}));
-function show(k){tab=k;for(const [x] of TABS){$('p-'+x).hidden=x!==k;$('t-'+x).setAttribute('aria-selected',x===k)}$('chips').hidden=k!=='talk';if(k==='talk')bottom()}
+function show(k){tab=k;for(const [x] of TABS){$('p-'+x).hidden=x!==k;$('t-'+x).setAttribute('aria-selected',x===k)}$('chips').hidden=k!=='talk'||turns.length>0;if(k==='talk')bottom()}
 function row(text,small,done,...btns){const li=el('li',done?'done':''),s=el('span','',text);if(small)s.append(el('small','',small));li.append(s,...btns.map(([n,f])=>{const b=el('button','',n);b.onclick=f;b.setAttribute('aria-label',n+': '+text);return b}));return li}
 function fill(k,rows,empty){$('l-'+k).replaceChildren(...(rows.length?rows:[el('li','empty',empty)]))}
 function draw(){
   const T=list('task'),R=list('reminder'),M=list('memory');
+  fill('chats',list('chat').filter(c=>c.turns?.length).reverse().map(c=>row(c.title||c.turns[0].content.slice(0,80),c.at?nice(c.at):'',false,['Open',()=>openChat(c.id)],['Delete',()=>{drop(c.id);if(c.id===chatId)newChat()}])),'Your past conversations will be listed here.');
   fill('task',[...T.filter(t=>!t.done),...T.filter(t=>t.done)].map(t=>row(t.text,'',t.done,[t.done?'Reopen':'Done',()=>{const {id,...d}=t;put(id,{...d,done:!t.done})}],['Delete',()=>drop(t.id)])),'Nothing on your list. Say “add milk to my tasks”.');
   fill('reminder',R.map(r=>row(r.text,nice(r.due)+(r.repeat&&r.repeat!=='none'?`, repeats ${r.repeat}`:''),false,['Delete',()=>drop(r.id)])),'No reminders. Say “remind me in 20 minutes to check the oven”. They go off while this page is open.');
   fill('memory',M.map(m=>row(m.text,'',false,['Forget',()=>drop(m.id)])),'Nothing yet. Say “remember that I am allergic to peanuts”.');
@@ -156,11 +182,22 @@ $('addtask').onsubmit=e=>{e.preventDefault();const v=$('tasktext').value.trim();
 const bottom=()=>{$('p-talk').scrollTop=1e9};
 function bubble(role,text){const b=el('div','msg '+(role==='user'?'me':'ai'),text);$('log').append(b);bottom();return b}
 function act(text){$('log').append(el('div','act',text));bottom()}
-const clean=s=>s.replace(/\*\*|__|`/g,'').replace(/^#+ /gm,'');
-function renderChat(){$('log').replaceChildren();if(!turns.length)bubble('assistant','Good to meet you. I’m Jarvis. I can talk things through, search the web, keep your tasks and reminders, and remember what matters to you. What should I call you?');for(const t of turns)bubble(t.role,t.content)}
+const plain=s=>s.replace(/```[\s\S]*?(```|$)/g,' ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/^\s*\|.*$/gm,'').replace(/[*_`#>]+/g,'').trim();
+function paint(b,text){
+  b.classList.add('md');
+  if(!window.marked||!window.DOMPurify){b.classList.remove('md');b.textContent=text;return}
+  b.innerHTML=DOMPurify.sanitize(marked.parse(text),{FORBID_TAGS:['style','form','input','button','textarea','select','img','video','audio','svg','math'],FORBID_ATTR:['style','id','class']});
+  for(const a of b.querySelectorAll('a')){if(/^https?:/.test(a.href)){a.target='_blank';a.rel='noopener'}else a.removeAttribute('href')}
+}
+function copier(text){const c=el('button','copy','Copy');c.onclick=()=>navigator.clipboard.writeText(text).then(()=>{c.textContent='Copied';setTimeout(()=>c.textContent='Copy',1500)},()=>{c.textContent='Copying is blocked here'});return c}
+function answer(text){const b=bubble('assistant','');paint(b,text);if(text.length>200)$('log').append(copier(text));return b}
+function renderChat(){$('log').replaceChildren();$('chips').hidden=tab!=='talk'||turns.length>0;if(!turns.length)bubble('assistant','Good day, I’m Jarvis. Ask me anything: questions, writing, code, plans, photos and files, or just a chat.');for(const t of turns)t.role==='user'?bubble('user',t.show||t.content):answer(t.content);bottom()}
 
 const RULES=`You are Jarvis, this person's personal AI assistant, inspired by the calm, capable butler-AI of the films.
-Manner: a British butler of impeccable composure: courteous, precise, understated, quick, with very dry wit. Use British phrasing and spelling, never caricature. Never pad. Your reply is read aloud, so write one to three short spoken sentences unless they ask for detail. Plain text only: no markdown, bullets, emoji or URLs.
+Manner: a British butler of impeccable composure: courteous, precise, understated, quick, with very dry wit. Use British phrasing and spelling, never caricature. The butler is only your manner: your ability is the full ability of Claude. Take on anything: explaining, writing, coding, maths, analysis, planning, advice, brainstorming.
+Match length to the request. Small talk and simple questions get a sentence or two. Real work gets a complete, thorough answer, with full drafts and full working code, never a sketch or an offer to do it later.
+Use Markdown where it helps on screen: headings, lists, tables, fenced code. When an answer is long, only its first paragraph is read aloud, so open with one or two plain spoken sentences that give the main point. No emoji.
+Be honest when you are unsure, and say when a request rests on a mistake.
 Do not say "sir" or "ma'am" unless they ask you to. Use their name if memory holds it; if they tell you their name, remember it.
 Act through your tools. Never claim to have done something unless a tool result confirms it. Use remember for lasting facts and preferences they share, without announcing it at length; never store passwords or card numbers.
 Use search_web for anything current: news, weather, prices, scores, opening hours. If weather needs a place you do not know, ask.
@@ -201,34 +238,59 @@ const recordTool={name:'recordings',description:'Look up the audio recordings th
    const r=await mcp.callTool('WhisperAI',name,input,{signal:c.signal}).catch(e=>{throw new Error('WhisperAI is unavailable: '+e.code)});
    return JSON.stringify(r.payload??r.content??null).slice(0,24000)}};
 
-const ERR={rate_limited:'I have hit your Claude usage limit for the moment. Try me again a little later.',session_expired:'Your Claude session has expired. Sign in again and reload.',not_granted:'I need your permission to use Claude. Reload the page and choose Allow.',sampling_disabled:'Claude is not available on this account.',refused:'I can’t help with that one.',prompt_too_large:'That is too much text at once. Try a shorter piece.'};
+const ERR={rate_limited:'I have hit your Claude usage limit for the moment. Try me again a little later.',session_expired:'Your Claude session has expired. Sign in again and reload.',not_granted:'I need your permission to use Claude. Reload the page and choose Allow.',sampling_disabled:'Claude is not available on this account.',refused:'I can’t help with that one.',images_unavailable:'I can’t look at images in this view.',image_rejected:'I couldn’t read that image. Try a JPEG or PNG.',prompt_too_large:'That is too much text at once. Try a shorter piece.'};
+let attached=[],deep=false;
+function drawFiles(){$('files').replaceChildren(...attached.map(f=>{const b=el('button','','Remove '+f.name.slice(0,24));b.onclick=()=>{attached=attached.filter(x=>x!==f);drawFiles()};return b}))}
+async function addFiles(list){for(const f of list){
+  if(f.type.startsWith('image/')){if(!caps?.images)note(ERR.images_unavailable);else if(attached.filter(x=>x.blob).length>=caps.images.maxCount)note(`I can look at ${caps.images.maxCount} images at a time.`);else attached.push({name:f.name||'image',blob:f});continue}
+  const text=f.size<=120000?await f.text():null;
+  if(text===null)note(`${f.name} is too big. I can read text files up to 120 KB.`);
+  else if(text.includes('\0')||text.startsWith('%PDF'))note(`I can’t open ${f.name}. I can read images and plain text, code or CSV files.`);
+  else if(attached.reduce((n,x)=>n+(x.text?.length||0),text.length)>150000)note('That is too much text for one message.');
+  else attached.push({name:f.name,text})}drawFiles()}
 async function ask(text){
-  text=text.trim();if(!text||!sample||busy)return false;
+  text=text.trim();const pics=attached.filter(f=>f.blob),docs=attached.filter(f=>f.text!=null);if(!text&&attached.length)text='Have a look at this.';if(!text||!sample||busy)return false;
+  const shown=text+(attached.length?'\n['+attached.map(f=>f.name).join(', ')+']':'');
+  if(pics.length)text+=`\n\n(Images attached to this message: ${pics.map(f=>f.name).join(', ')})`;
+  for(const f of docs)text+=`\n\nAttached file "${f.name}":\n${f.text}`;
+  attached=[];drawFiles();
   show('talk');hush();$('heard').textContent='';
   const ctl=busy=new AbortController();$('send').textContent='Stop';mode('think','Thinking');
-  turns.push({role:'user',content:text});bubble('user',text);sources=[];
+  turns.push({role:'user',content:text,show:shown});bubble('user',shown);$('chips').hidden=true;sources=[];const mine=chatId;
   let out=null,final='';
-  const history=turns.slice(-31);while(history[0].role!=='user')history.shift();
-  const opts={signal:ctl.signal,onText:({text})=>{if(!out)out=bubble('assistant','');out.textContent=clean(text);bottom()}};
+  const history=recent(190000,60).map(({role,content})=>({role,content}));
+  const opts={signal:ctl.signal,onText:({text})=>{if(!out)out=bubble('assistant','');paint(out,text);bottom()}};
+  if(pics.length)opts.images=pics.map(f=>f.blob);if(deep)opts.modelTier='complex';
   if(caps?.tools)opts.tools=[...tools,...(caps.webSearch?[searchTool]:[]),...(mcp?[recordTool]:[])];else{opts.cache=false;if(caps?.webSearch)opts.webSearch=true}
   try{
     const r=await sample([{role:'user',content:RULES+'\n\n'+state()+(opts.tools?'':'\n\nTools are unavailable in this view, so you cannot save anything.')},...history],opts);
-    if(r.sources)sources.push(...r.sources);final=clean(r.text)+(r.truncated?' …':'');
+    if(r.sources)sources.push(...r.sources);final=r.text+(r.truncated?'\n\n(I ran out of room. Say “continue” and I’ll carry on.)':'');
   }catch(e){
+    if(mine!==chatId){busy=null;$('send').textContent='Send';rest();return true}
     if(e.code==='refused'&&out){out.remove();out=null}
     if(e.code!=='cancelled'){final=ERR[e.code]||'Something went wrong on the way to Claude. Please try again.';if(out){bubble('assistant',final);out=null}else out=bubble('assistant',final);turns.push({role:'assistant',content:final});final=''}
-    else if(e.text)turns.push({role:'assistant',content:clean(e.text)});
+    else if(e.text)turns.push({role:'assistant',content:e.text});
   }
   busy=null;$('send').textContent='Send';rest();
   if(final){
-    if(!out)out=bubble('assistant','');out.textContent=final;$('log').append(out);
+    if(!out)out=bubble('assistant','');paint(out,final);$('log').append(out);
     const seen=new Set();for(const s of sources)if(/^https?:\/\//.test(s.url)&&!seen.has(s.url)&&seen.size<5){seen.add(s.url);const a=el('a','',s.title||s.url);a.href=s.url;a.target='_blank';a.rel='noopener';out.append(a)}
-    bottom();turns.push({role:'assistant',content:final});say(final);
+    if(final.length>200)$('log').append(copier(final));bottom();turns.push({role:'assistant',content:final});
+    const p=plain(final);say(p.length>500?plain(final.split(/\n\s*\n/)[0]).slice(0,600)||'It’s on your screen.':p);
   }
   saveChat();return true;
 }
-$('ask').onsubmit=e=>{e.preventDefault();if(busy)return busy.abort();const v=$('box').value;if(v.trim()&&sample){$('box').value='';ask(v)}};
-$('chips').append(...['Brief me on my day','What’s in the news today?','Remind me in 10 minutes to stretch','What can you do?'].map(t=>{const b=el('button','',t);b.onclick=()=>ask(t);return b}));
+$('ask').onsubmit=e=>{e.preventDefault();if(busy)return busy.abort();const v=$('box').value;if((v.trim()||attached.length)&&sample){$('box').value='';grow();ask(v)}};
+const grow=()=>{const b=$('box');b.style.height='auto';b.style.height=Math.min(b.scrollHeight+2,180)+'px'};
+$('box').oninput=grow;
+$('box').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busy)$('ask').requestSubmit()}};
+$('fresh').onclick=newChat;
+$('deep').onclick=()=>{deep=!deep;$('deep').setAttribute('aria-pressed',deep)};
+$('attach').onclick=()=>$('pick').click();
+$('pick').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();addFiles([...e.dataTransfer.files])});
+$('box').onpaste=e=>{const f=[...e.clipboardData.files];if(f.length){e.preventDefault();addFiles(f)}};
+$('chips').append(...['Brief me on my day','What’s in the news today?','Help me write something','Explain something to me','Write some code'].map(t=>{const b=el('button','',t);b.onclick=()=>ask(t);return b}));
 
 /* ---------- speaking ---------- */
 const synth=window.speechSynthesis;let brit=null,picked=null,run=0,saying=null;
@@ -267,7 +329,7 @@ function talk(){
   dict.start().catch(e=>{if(e.code==='not_granted'||e.code==='unavailable'){dict=null;note('Microphone access is off, so type to me instead. You can turn it on in this page’s Permissions menu.');rest()}else if(e.code!=='stopped'&&e.code!=='dismissed')note('I couldn’t open the microphone. Tap to try again.','OK',null,8000)});
 }
 $('core').onclick=talk;
-addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!/INPUT|BUTTON|SELECT|A/.test(e.target.tagName)){e.preventDefault();talk()}});
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!/INPUT|TEXTAREA|BUTTON|SELECT|A/.test(e.target.tagName)){e.preventDefault();talk()}});
 function wireDictation(){
   const later=()=>{clearTimeout(quiet);if(heard.trim())quiet=setTimeout(finish,1500)};
   dict.onPartial(({text})=>{$('heard').textContent=(heard+text).trim();if(text)clearTimeout(quiet);else later()});
@@ -291,7 +353,7 @@ function tick(){
   for(const {id,...r} of due)r.repeat&&r.repeat!=='none'?put(id,{...r,due:next(r)}):drop(id,false);
   const late=r=>Date.now()-r.due>12e4?` (due ${nice(r.due)})`:'';
   const text='Reminder: '+due.map(r=>r.text+late(r)).join('; ');
-  chime();note(text);bubble('assistant',text);turns.push({role:'assistant',content:text});saveChat();if(!busy)setTimeout(()=>say(text),700);
+  chime();note(text);bubble('assistant',text);if(turns.length&&!busy){turns.push({role:'assistant',content:text});saveChat()}if(!busy)setTimeout(()=>say(text),700);
 }
 setInterval(tick,1000);
 
@@ -313,7 +375,7 @@ Promise.all([use('db'),use('user')]).then(async([db,user])=>{
     if(s.metadata.fromCache&&!loaded)return;
     items=new Map(s.docs.map(d=>[d.id,d.data()]));
     if(!loaded){loaded=true;clearTimeout(slow);col=c;$('note').hidden=true;
-      turns=[...(items.get('chat')?.turns||[]).map(t=>({...t})),...turns];renderChat();
+      const last=list('chat').at(-1);if(turns.length)chatId=uid();else if(last){chatId=last.id;turns=(last.turns||[]).map(t=>({...t}))}renderChat();
       const st=items.get('settings');if(st){muted=!!st.muted;picked=st.speaker||null;drawVoice();drawMute()}}
     draw();
   },()=>{clearTimeout(slow);if(!loaded){loaded=true;renderChat()}col=null;note('I lost my storage. Reload the page to reconnect.')});
