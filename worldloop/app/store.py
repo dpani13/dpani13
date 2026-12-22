@@ -17,7 +17,8 @@ DEFAULTS = {
     "make_enabled": False,     # keep the queue topped up
     "post_enabled": False,     # publish at the times below
     "need_approval": True,
-    "quality": "720p",
+    "local_size": "large",     # free rendering on this PC
+    "quality": "720p",         # paid cloud rendering
     "monthly_limit": None,     # optional, in US dollars; None means no limit
     "queue_size": 5,
     "post_times": ["18:00"],   # this computer's local time
@@ -102,6 +103,10 @@ class Store:
             if type(new["queue_size"]) is not int:
                 raise ValueError("Queue size must be a whole number.")
             s["queue_size"] = min(max(new["queue_size"], 1), 30)
+        if "local_size" in new:
+            if new["local_size"] not in ("small", "large"):
+                raise ValueError("Picture size must be small or large.")
+            s["local_size"] = new["local_size"]
         if "quality" in new:
             if new["quality"] not in ("720p", "1080p"):
                 raise ValueError("Quality must be 720p or 1080p.")

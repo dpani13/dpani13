@@ -67,13 +67,14 @@ async function refresh() {
   $("#summary").textContent = `${n("review")} to review, ${n("approved")} ready to post, ${n("posted")} posted` + (s.demo ? ". Demo mode: placeholder pictures, posting is off." : "");
   $("#ig").textContent = s.post_error || (s.connected ? "Token added." : "Not connected. The README explains the one-time setup.");
   if (s.make_error) say(s.make_error);
-  $("#make").textContent = s.demo ? "Make a Reel" : `Make a Reel (about $${s.reel_cost.toFixed(2)})`;
-  $("#spent").textContent = s.demo ? "Demo mode is free" : `About $${s.spent.toFixed(2)} used this month` + (s.cloud ? "" : ". Add your fal.ai key to start.");
+  $("#make").textContent = !s.paid ? "Make a Reel" : `Make a Reel (about $${s.reel_cost.toFixed(2)})`;
+  for (const n of document.querySelectorAll("[data-engine]")) n.hidden = (n.dataset.engine === "paid") !== s.paid;
+  $("#spent").textContent = `About $${s.spent.toFixed(2)} used this month` + (s.has_key ? "" : ". Add your fal.ai key to start.");
   if (!filled) {
     filled = true;
     const f = $("#settings");
     for (const k of ["make_enabled", "post_enabled", "need_approval"]) f[k].checked = s.settings[k];
-    f.queue_size.value = s.settings.queue_size; f.quality.value = s.settings.quality; f.monthly_limit.value = s.settings.monthly_limit ?? ""; f.post_times.value = s.settings.post_times.join(", ");
+    f.queue_size.value = s.settings.queue_size; f.local_size.value = s.settings.local_size; f.quality.value = s.settings.quality; f.monthly_limit.value = s.settings.monthly_limit ?? ""; f.post_times.value = s.settings.post_times.join(", ");
   }
   const best = Object.values(s.weights).flatMap(Object.entries).filter(([, w]) => w > 1.05).sort((a, b) => b[1] - a[1]).slice(0, 5);
   $("#learned").hidden = !best.length;
@@ -88,7 +89,7 @@ $("#settings").onsubmit = (e) => {
   if (!f.need_approval.checked && f.post_enabled.checked && !confirm("Reels will be published without anyone watching them first. Continue?")) return;
   run(async () => {
     await api("/api/settings", { make_enabled: f.make_enabled.checked, post_enabled: f.post_enabled.checked,
-      need_approval: f.need_approval.checked, queue_size: +f.queue_size.value, quality: f.quality.value, monthly_limit: f.monthly_limit.value === "" ? null : +f.monthly_limit.value,
+      need_approval: f.need_approval.checked, queue_size: +f.queue_size.value, local_size: f.local_size.value, quality: f.quality.value, monthly_limit: f.monthly_limit.value === "" ? null : +f.monthly_limit.value,
       post_times: f.post_times.value.split(",").map((t) => t.trim()).filter(Boolean) });
     say("Saved.");
   });

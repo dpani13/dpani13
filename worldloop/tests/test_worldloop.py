@@ -285,3 +285,44 @@ def test_whole_reel_through_cloud(cloud, tmp_path):
     assert p.store.get(rid)["status"] == "review", p.store.get(rid)["message"]
     assert p.video(rid).stat().st_size > 10000 and p.store.spent() == 0.36
     assert not list(cloud.work.iterdir())
+
+
+def test_free_local_rendering_is_the_default():
+    import os, subprocess, sys
+    env = {k: v for k, v in os.environ.items() if not k.startswith("WORLDLOOP_")}
+    for extra, want in (({}, "LocalRenderer"), ({"WORLDLOOP_ENGINE": "cloud"}, "CloudRenderer")):
+        out = subprocess.run([sys.executable, "-c", "import app.server as s; print(type(s.renderer).__name__)"],
+                             env={**env, **extra}, capture_output=True, text=True)
+        assert out.stdout.strip() == want, out.stderr
+
+
+def test_local_shot_uses_the_model(tmp_path, monkeypatch):
+    """Runs the local code against a stand-in for PyTorch and the model."""
+    import contextlib, sys, types
+    from PIL import Image
+    from app.local import LocalRenderer
+    T = types.SimpleNamespace(to=lambda d: None)
+    gen = types.SimpleNamespace(manual_seed=lambda s: s)
+    monkeypatch.setitem(sys.modules, "torch", types.SimpleNamespace(
+        no_grad=contextlib.nullcontext, device=str, Generator=lambda d: gen,
+        cuda=types.SimpleNamespace(OutOfMemoryError=MemoryError, empty_cache=lambda: None)))
+
+    class Pipe:
+        transformer = types.SimpleNamespace(dtype="x")
+        oom = False
+        def _get_t5_prompt_embeds(self, **kw): return T, T
+        def __call__(self, **kw):
+            if self.oom:
+                raise MemoryError
+            for n in range(kw["num_inference_steps"]):
+                kw["callback_on_step_end"](self, n, 0, {})
+            return types.SimpleNamespace(frames=[[Image.new("RGB", (kw["width"], kw["height"]))] * kw["num_frames"]])
+
+    r = LocalRenderer(Store(tmp_path / "x.db"))
+    r.pipe = Pipe()
+    assert go(r).shape == (97, 768, 448, 3)
+    r.store.save_settings({"local_size": "small"})
+    assert go(r).shape == (97, 512, 288, 3)
+    r.pipe.oom = True
+    with pytest.raises(RenderError, match="out of memory"):
+        go(r)

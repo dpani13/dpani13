@@ -7,32 +7,28 @@ a text hook, an original ambient soundtrack, and an ending that loops into the s
 
 It can't promise followers or income. It makes consistent, original posting cheap.
 
-## What it costs
+## What you need
 
-Shots are made by Google's Veo 3.1 Lite through [fal.ai](https://fal.ai), which charges by the second.
-Prices below are from [fal's model page](https://fal.ai/models/fal-ai/veo3.1/lite) in December 2026;
-check them before you add money.
+- A PC with an NVIDIA card. 8 GB of video memory is the minimum, 12 GB is better
+- 16 GB of system memory at the least; 32 GB is better
+- [Python 3.12](https://www.python.org/downloads/release/python-3120/)
+- About 15 GB of free disk space
 
-| Quality | Per Reel | One a day for 30 days |
-|---|---|---|
-| 720p (default) | about $0.36 | about $11 |
-| 1080p | about $0.60 | about $18 |
-
-Rejected Reels cost the same as posted ones.
-
-There is no spending limit unless you set one under **Monthly spending limit**. Without one, the balance
-you keep at fal.ai is what holds spending back, so turn off automatic top-up there.
-If fal changes its prices, update `PRICES` in `app/render.py`.
+Rendering is free apart from electricity.
 
 ## Start it
 
-You need any PC with [Python 3.11 or newer](https://www.python.org/downloads/). No graphics card required.
+- **Windows:** double-click `start.bat`
+- **Linux:** `./start.sh`
 
-1. Create a fal.ai account, add a small balance, and create an API key.
-2. Copy `.env.example` to `.env` and paste the key after `FAL_KEY=`.
-3. Double-click `start.bat` (Windows) or run `./start.sh` (Linux, macOS), then open http://localhost:8001.
+Then open http://localhost:8001. The first start downloads several GB, and so does the first Reel,
+unless the same video model is already on the PC.
 
-`start.bat demo` or `./start.sh demo` shows the app for free, with placeholder pictures that never post.
+`start.bat demo` or `./start.sh demo` shows the app without a graphics card, using placeholder
+pictures that never post.
+
+**If it's slow:** close games and other apps, and try **Picture size: Small**. The black window prints
+how long each step took, for example `Shot 1 at 448x768: prompt 9s, video 25s, decode 8s`.
 
 Press **Make a Reel** and judge a few results before connecting Instagram. The PC must be on when
 Reels are made and posted.
@@ -46,7 +42,7 @@ Reels are made and posted.
    `instagram_business_basic`, `instagram_business_content_publish` and
    `instagram_business_manage_insights`.
 4. Generate an access token for the account in the app dashboard.
-5. Paste the token into `.env` after `INSTAGRAM_TOKEN=`.
+5. Copy `.env.example` to `.env`, if you haven't already, and paste the token after `INSTAGRAM_TOKEN=`.
 6. Press **Test connection**.
 
 Meta moves these screens around, so names may differ slightly. Keep the token private:
@@ -67,10 +63,19 @@ Worldloop asks Instagram what happened, or asks you, and never posts the same Re
 Once six posts are at least two days old, it starts favouring the worlds, moods and camera moves
 with more views, shares and saves, while still trying the rest.
 
+## Paid cloud rendering (optional)
+
+`start.bat cloud` or `./start.sh cloud` uses Google's Veo 3.1 Lite through [fal.ai](https://fal.ai)
+instead of your graphics card. It is never used otherwise. Copy `.env.example` to `.env` and paste your
+key after `FAL_KEY=`. In December 2026 a Reel cost about $0.36 at 720p or $0.60 at 1080p
+([current prices](https://fal.ai/models/fal-ai/veo3.1/lite)), and rejected Reels cost the same as posted
+ones. There is no spending limit unless you set one in the app, so keep automatic top-up off at fal.ai.
+
 ## Files
 
 ```
 app/worlds.py     ideas, hooks and captions (edit this to change the niche)
+app/local.py      free rendering on your graphics card
 app/render.py     paid video service and spending rules
 app/finish.py     crossfades, loop, text, sound
 app/instagram.py  official Instagram API

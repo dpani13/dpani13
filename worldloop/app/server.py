@@ -1,6 +1,7 @@
 """Worldloop's local web server. Listens on this computer only."""
 from __future__ import annotations
 
+import os
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -13,6 +14,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .autopilot import Autopilot
 from .instagram import Instagram, InstagramError
 from .learn import weights
+from .local import LocalRenderer
 from .render import DEMO, CloudRenderer, DemoRenderer, shot_cost
 from .store import Store
 
@@ -22,7 +24,9 @@ REELS = DATA / "reels"
 REELS.mkdir(parents=True, exist_ok=True)
 store = Store(DATA / "worldloop.db")
 ig = Instagram(ROOT / ".env", DATA / "token.json")
-renderer = DemoRenderer() if DEMO else CloudRenderer(store, ROOT / ".env", DATA / "shots")
+CLOUD = os.environ.get("WORLDLOOP_ENGINE") == "cloud"  # paid; off unless asked for
+renderer = (DemoRenderer() if DEMO else CloudRenderer(store, ROOT / ".env", DATA / "shots") if CLOUD
+            else LocalRenderer(store))
 pilot = Autopilot(store, ig, renderer, REELS)
 
 
@@ -51,7 +55,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1
 def state():
     s = store.settings()
     return {"reels": store.list(limit=60), "settings": s, "demo": renderer.demo, "spent": store.spent(),
-            "reel_cost": round(3 * shot_cost(s["quality"]), 2), "cloud": renderer.demo or bool(renderer.key()),
+            "reel_cost": round(3 * shot_cost(s["quality"]), 2), "paid": CLOUD and not DEMO, "has_key": CLOUD and not DEMO and bool(renderer.key()),
             "connected": bool(ig.token()), "make_error": store.kv_get("make_error", ""),
             "post_error": store.kv_get("post_error", ""),
             "weights": weights(store.list("posted"), time.time())}
