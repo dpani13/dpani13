@@ -13,7 +13,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .autopilot import Autopilot
 from .instagram import Instagram, InstagramError
 from .learn import weights
-from .render import DEMO, Renderer
+from .render import DEMO, CloudRenderer, DemoRenderer, shot_cost
 from .store import Store
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,7 +22,8 @@ REELS = DATA / "reels"
 REELS.mkdir(parents=True, exist_ok=True)
 store = Store(DATA / "worldloop.db")
 ig = Instagram(ROOT / ".env", DATA / "token.json")
-pilot = Autopilot(store, ig, Renderer(), REELS)
+renderer = DemoRenderer() if DEMO else CloudRenderer(store, ROOT / ".env", DATA / "shots")
+pilot = Autopilot(store, ig, renderer, REELS)
 
 
 @asynccontextmanager
@@ -48,7 +49,9 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1
 
 @app.get("/api/state")
 def state():
-    return {"reels": store.list(limit=60), "settings": store.settings(), "demo": pilot.renderer.demo,
+    s = store.settings()
+    return {"reels": store.list(limit=60), "settings": s, "demo": renderer.demo, "spent": store.spent(),
+            "reel_cost": round(3 * shot_cost(s["quality"]), 2), "cloud": renderer.demo or bool(renderer.key()),
             "connected": bool(ig.token()), "make_error": store.kv_get("make_error", ""),
             "post_error": store.kv_get("post_error", ""),
             "weights": weights(store.list("posted"), time.time())}
@@ -86,7 +89,7 @@ def make_one():
 # action: (statuses it's allowed from, changes)
 ACTIONS = {
     "approve": (("review", "rejected"), {"status": "approved", "message": ""}),
-    "reject": (("review", "approved", "failed"), {"status": "rejected", "post_now": 0}),
+    "reject": (("queued", "review", "approved", "failed"), {"status": "rejected", "post_now": 0}),
     "retry": (("failed",), {"status": "queued", "message": "Waiting to render"}),
     "post": (("approved",), {"post_now": 1, "message": "Posting next"}),
     "was-posted": (("check",), {"status": "posted", "message": ""}),
@@ -112,7 +115,7 @@ def act(rid: int, action: str):
         raise HTTPException(400, "Demo clips can't be posted." if pilot.renderer.demo
                             else "Connect Instagram first.")
     allowed, changes = ACTIONS[action]
-    if action in ("approve", "was-posted") and not pilot.video(rid).exists():
+    if action in ("approve", "was-posted") and store.get(rid) and not pilot.video(rid).exists():
         raise HTTPException(409, "The video file is missing.")
     if action == "was-posted":
         changes = {**changes, "posted_at": time.time()}

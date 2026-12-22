@@ -9,6 +9,8 @@ from urllib.parse import urlparse
 
 import requests
 
+from . import envfile
+
 HOST = "https://graph.instagram.com"
 VERSION = os.environ.get("INSTAGRAM_API_VERSION", "v25.0")
 METRICS = ("views", "reach", "likes", "comments", "shares", "saved")
@@ -29,12 +31,7 @@ class Instagram:
 
     # ---- token ----
     def _env_token(self) -> str:
-        if self.env_file.exists():
-            for line in self.env_file.read_text(encoding="utf-8-sig").splitlines():
-                k, _, v = line.partition("=")
-                if k.strip() == "INSTAGRAM_TOKEN":
-                    return v.strip().strip("\"'")
-        return os.environ.get("INSTAGRAM_TOKEN", "")
+        return envfile.read(self.env_file, "INSTAGRAM_TOKEN")
 
     def _saved(self) -> dict:
         try:

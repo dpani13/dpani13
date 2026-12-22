@@ -17,6 +17,8 @@ DEFAULTS = {
     "make_enabled": False,     # keep the queue topped up
     "post_enabled": False,     # publish at the times below
     "need_approval": True,
+    "quality": "720p",
+    "monthly_limit": 15,       # US dollars, enforced before every paid request
     "queue_size": 5,
     "post_times": ["18:00"],   # this computer's local time
 }
@@ -35,6 +37,8 @@ class Store:
               metrics TEXT, metrics_at REAL, post_now INTEGER DEFAULT 0);
             CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
             CREATE TABLE IF NOT EXISTS slots(slot TEXT PRIMARY KEY);
+            CREATE TABLE IF NOT EXISTS spend(id INTEGER PRIMARY KEY AUTOINCREMENT, month TEXT, usd REAL);
+            CREATE TABLE IF NOT EXISTS jobs(reel INTEGER, shot INTEGER, job TEXT, PRIMARY KEY(reel, shot));
         """)
 
     @staticmethod
@@ -98,6 +102,14 @@ class Store:
             if type(new["queue_size"]) is not int:
                 raise ValueError("Queue size must be a whole number.")
             s["queue_size"] = min(max(new["queue_size"], 1), 30)
+        if "quality" in new:
+            if new["quality"] not in ("720p", "1080p"):
+                raise ValueError("Quality must be 720p or 1080p.")
+            s["quality"] = new["quality"]
+        if "monthly_limit" in new:
+            if type(new["monthly_limit"]) not in (int, float) or not 0 <= new["monthly_limit"] <= 1000:
+                raise ValueError("The monthly limit must be between $0 and $1,000.")
+            s["monthly_limit"] = new["monthly_limit"]
         if "post_times" in new:
             times = new["post_times"]
             if not isinstance(times, list) or not all(
@@ -113,3 +125,36 @@ class Store:
         """True exactly once per slot, so a restart can't post it twice."""
         with self.lock:
             return self.db.execute("INSERT OR IGNORE INTO slots VALUES(?)", (slot,)).rowcount == 1
+
+    # ---- money ----
+    def spent(self) -> float:
+        """Estimated US dollars spent this calendar month."""
+        with self.lock:
+            r = self.db.execute("SELECT COALESCE(SUM(usd),0) t FROM spend WHERE month=?",
+                                (time.strftime("%Y-%m"),)).fetchone()
+        return round(r["t"], 4)
+
+    def reserve(self, usd: float, limit: float) -> int | None:
+        """Record a cost before it happens, or return None if it would pass the limit."""
+        with self.lock:
+            if self.spent() + usd > limit + 1e-9:
+                return None
+            return self.db.execute("INSERT INTO spend(month,usd) VALUES(?,?)",
+                                   (time.strftime("%Y-%m"), usd)).lastrowid
+
+    def refund(self, spend_id: int) -> None:
+        with self.lock:
+            self.db.execute("DELETE FROM spend WHERE id=?", (spend_id,))
+
+    def job(self, reel: int, shot: int):
+        with self.lock:
+            r = self.db.execute("SELECT job FROM jobs WHERE reel=? AND shot=?", (reel, shot)).fetchone()
+        return json.loads(r["job"]) if r else None
+
+    def save_job(self, reel: int, shot: int, job: dict) -> None:
+        with self.lock:
+            self.db.execute("INSERT OR REPLACE INTO jobs VALUES(?,?,?)", (reel, shot, json.dumps(job)))
+
+    def drop_job(self, reel: int, shot: int | None = None) -> None:
+        with self.lock:
+            self.db.execute("DELETE FROM jobs WHERE reel=? AND (? IS NULL OR shot=?)", (reel, shot, shot))

@@ -18,14 +18,11 @@ def _blend(a, b):
     return (a * (1 - t) + b * t).astype(np.uint8)
 
 
-def join_loop(shots: list[np.ndarray], fade: int = FADE) -> np.ndarray:
-    """Crossfade the shots together, then the end into the start so it loops with no jump."""
-    parts, tail = [shots[0][fade:-fade]], shots[0][-fade:]
-    for s in shots[1:]:
-        parts += [_blend(tail, s[:fade]), s[fade:-fade]]
-        tail = s[-fade:]
-    parts.append(_blend(tail, shots[0][:fade]))
-    return np.concatenate(parts)
+def join_loop(shots: list[np.ndarray], fade: int = FADE):
+    """Yield frames: shots crossfaded together, then the end into the start so it loops with no jump."""
+    for s, following in zip(shots, shots[1:] + shots[:1]):
+        yield from s[fade:-fade]
+        yield from _blend(s[-fade:], following[:fade])
 
 
 def ambient(seconds: float, seed: int, rate: int = 48000) -> np.ndarray:
@@ -75,9 +72,8 @@ def hook_image(text: str, path: Path) -> None:
 def finish(shots: list[np.ndarray], hook: str, seed: int, out: Path, fps: int = 24) -> None:
     import imageio_ffmpeg
 
-    frames = join_loop(shots)
-    seconds = len(frames) / fps
-    h, w = frames.shape[1:3]
+    seconds = (sum(map(len, shots)) - FADE * len(shots)) / fps
+    h, w = shots[0].shape[1:3]
     part = out.with_name(out.stem + ".part.mp4")
     with tempfile.TemporaryDirectory() as td:
         png, wav = Path(td) / "hook.png", Path(td) / "a.wav"
@@ -101,7 +97,7 @@ def finish(shots: list[np.ndarray], hook: str, seed: int, out: Path, fps: int = 
         with open(Path(td) / "err", "w+") as err:
             p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=err)
             try:
-                for f in frames:
+                for f in join_loop(shots):
                     p.stdin.write(f.tobytes())
                 p.stdin.close()
             except BrokenPipeError:

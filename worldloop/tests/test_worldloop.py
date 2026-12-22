@@ -9,7 +9,7 @@ from app import finish as fin
 from app.autopilot import Autopilot
 from app.instagram import Instagram, InstagramError
 from app.learn import weights
-from app.render import Renderer, quality_warning
+from app.render import CloudRenderer, DemoRenderer, RenderError, Waiting, quality_warning
 from app.store import Store
 from app.worlds import new_idea
 
@@ -33,7 +33,7 @@ class FakeIG:
 
 @pytest.fixture
 def pilot(tmp_path):
-    p = Autopilot(Store(tmp_path / "x.db"), FakeIG(), Renderer(demo=False), tmp_path)
+    p = Autopilot(Store(tmp_path / "x.db"), FakeIG(), CloudRenderer(Store(tmp_path / "y.db"), tmp_path / ".env", tmp_path / "s"), tmp_path)
     p.store.save_settings({"post_enabled": True, "post_times": ["18:00"]})
     return p
 
@@ -62,7 +62,7 @@ def test_unapproved_and_demo_never_post(pilot):
     pilot.store.update(pilot.add_idea(), status="review")
     pilot.post_tick(AT)
     approved(pilot)
-    pilot.renderer.demo = True
+    pilot.renderer = DemoRenderer()
     pilot.post_tick(AT)
     assert pilot.ig.published == []
 
@@ -87,9 +87,10 @@ def test_malformed_publish_reply_is_not_retried(pilot):
 
 
 def test_autopilot_pauses_after_failures_and_can_restart(pilot):
+    pilot.renderer = DemoRenderer()
     pilot.render = lambda r: pilot.store.update(r["id"], status="failed", message="no GPU")
     pilot.store.save_settings({"make_enabled": True})
-    for _ in range(6):
+    for _ in range(8):
         pilot.make_tick()
     assert len(pilot.store.list()) == 3 and not pilot.store.settings()["make_enabled"]
     pilot.store.save_settings({"make_enabled": True})
@@ -126,7 +127,7 @@ def test_learning_is_bounded():
 
 def test_loop_and_sound_are_seamless():
     ramp = np.arange(40, dtype=np.uint8)[:, None, None, None] * np.ones((1, 4, 4, 3), np.uint8)
-    out = fin.join_loop([ramp, ramp], fade=12)
+    out = np.stack(list(fin.join_loop([ramp, ramp], fade=12)))
     assert len(out) == 2 * 40 - 2 * 12
     assert abs(int(out[-1].mean()) - int(out[0].mean())) <= 4
     a = fin.ambient(3, 1).astype(int)
@@ -135,7 +136,7 @@ def test_loop_and_sound_are_seamless():
 
 def test_quality_warnings():
     assert quality_warning(np.zeros((97, 64, 64, 3), np.uint8)) == "Very dark"
-    assert quality_warning(Renderer(demo=True).shot("", 3, lambda p: None)) == ""
+    assert quality_warning(DemoRenderer().shot(1, 0, "", 3, lambda p: None)) == ""
 
 
 class Resp:
@@ -183,3 +184,98 @@ def test_token_refresh_and_replacement(tmp_path):
     assert ig.token() == "new"
     ig.env_file.write_text("INSTAGRAM_TOKEN=other")
     assert ig.token() == "other"
+
+
+class Fal:
+    """Fake fal.ai serving a real little video file."""
+
+    def __init__(self, video): self.video, self.posts, self.submit_code, self.result_code, self.drop = video, [], 200, 200, False
+
+    def request(self, method, url, **kw):
+        q = "https://queue.fal.run/r/1"
+        if method == "POST":
+            self.posts.append(kw["json"])
+            return Resp({"status_url": q + "/status", "response_url": q, "detail": "no"}, self.submit_code)
+        if url.endswith("/status"):
+            if self.drop:
+                raise KeyboardInterrupt  # the PC is switched off mid-render
+            return Resp({"status": "COMPLETED"})
+        if url == q:
+            return Resp({"video": {"url": "https://v3.fal.media/x.mp4"}, "detail": "blocked"}, self.result_code)
+        assert "headers" not in kw, "the key must not be sent to the file host"
+        r = Resp({})
+        r.iter_content = lambda n: [self.video]
+        return r
+
+
+Resp.__enter__ = lambda self: self
+Resp.__exit__ = lambda self, *a: None
+
+
+@pytest.fixture
+def cloud(tmp_path):
+    import subprocess
+    import imageio_ffmpeg
+    v = tmp_path / "in.mp4"
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-f", "lavfi", "-i",
+                    "testsrc2=s=180x320:r=24:d=4", str(v)], check=True)
+    (tmp_path / ".env").write_text("FAL_KEY=k\n")
+    return CloudRenderer(Store(tmp_path / "x.db"), tmp_path / ".env", tmp_path / "shots", Fal(v.read_bytes()), lambda s: None)
+
+
+def go(c, i=0):
+    return c.shot(1, i, "p", 1, lambda p: None)
+
+
+def test_cloud_shot_and_cost(cloud):
+    assert go(cloud).shape == (96, 1280, 720, 3)
+    assert cloud.http.posts == [{"prompt": "p", "aspect_ratio": "9:16", "duration": "4s",
+                                 "resolution": "720p", "generate_audio": False}]
+    assert cloud.store.spent() == 0.12
+    go(cloud)
+    assert cloud.store.spent() == 0.12  # already downloaded
+
+
+def test_restart_mid_render_does_not_pay_twice(cloud):
+    cloud.http.drop = True
+    with pytest.raises(KeyboardInterrupt):
+        go(cloud)
+    cloud.http.drop = False
+    go(cloud)
+    assert len(cloud.http.posts) == 1 and cloud.store.spent() == 0.12
+
+
+def test_monthly_limit(cloud):
+    cloud.store.save_settings({"monthly_limit": 0.30})
+    with pytest.raises(Waiting):
+        cloud.ready(1, 3)
+    go(cloud, 0), go(cloud, 1)
+    with pytest.raises(RenderError):
+        go(cloud, 2)
+    assert len(cloud.http.posts) == 2
+
+
+def test_refused_is_free_but_failed_job_stays_counted(cloud):
+    cloud.http.submit_code = 401
+    with pytest.raises(RenderError, match="key"):
+        go(cloud)
+    assert cloud.store.spent() == 0
+    cloud.http.submit_code, cloud.http.result_code = 200, 422
+    with pytest.raises(RenderError, match="blocked"):
+        go(cloud)
+    assert cloud.store.spent() == 0.12 and cloud.store.job(1, 0) is None
+
+
+def test_waits_without_key(cloud):
+    cloud.env_file.write_text("")
+    with pytest.raises(Waiting):
+        cloud.ready(1, 3)
+
+
+def test_whole_reel_through_cloud(cloud, tmp_path):
+    p = Autopilot(cloud.store, FakeIG(), cloud, tmp_path)
+    rid = p.add_idea()
+    p.make_tick()
+    assert p.store.get(rid)["status"] == "review", p.store.get(rid)["message"]
+    assert p.video(rid).stat().st_size > 10000 and p.store.spent() == 0.36
+    assert not list(cloud.work.iterdir())

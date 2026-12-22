@@ -1,30 +1,41 @@
 # Worldloop
 
-Makes original "surreal AI worlds" Reels on your own graphics card and posts them
-to your Instagram on a schedule.
+Makes original "surreal AI worlds" Reels and posts them to your Instagram on a schedule.
 
 Each Reel is about 10 seconds, 1080×1920: three AI-rendered shots of one impossible place,
 a text hook, an original ambient soundtrack, and an ending that loops into the start.
 
 It can't promise followers or income. It makes consistent, original posting cheap.
 
-## What you need
+## What it costs
 
-- A PC with an NVIDIA card (12 GB of video memory recommended), switched on when Reels render and post
-- [Python 3.12](https://www.python.org/downloads/release/python-3120/)
-- About 15 GB of free disk space
+Shots are made by Google's Veo 3.1 Lite through [fal.ai](https://fal.ai), which charges by the second.
+Prices below are from [fal's model page](https://fal.ai/models/fal-ai/veo3.1/lite) in December 2026;
+check them before you add money.
+
+| Quality | Per Reel | One a day for 30 days |
+|---|---|---|
+| 720p (default) | about $0.36 | about $11 |
+| 1080p | about $0.60 | about $18 |
+
+Rejected Reels cost the same as posted ones.
+
+Worldloop stops paying for shots at your **monthly spending limit** ($15 to begin with). That total is
+its own estimate, so also turn off automatic top-up at fal.ai and keep only a small balance there.
+If fal changes its prices, update `PRICES` in `app/render.py`.
 
 ## Start it
 
-- **Windows:** double-click `start.bat`
-- **Linux:** `./start.sh`
+You need any PC with [Python 3.11 or newer](https://www.python.org/downloads/). No graphics card required.
 
-Then open http://localhost:8001. The first start downloads several GB.
+1. Create a fal.ai account, add a small balance, and create an API key.
+2. Copy `.env.example` to `.env` and paste the key after `FAL_KEY=`.
+3. Double-click `start.bat` (Windows) or run `./start.sh` (Linux, macOS), then open http://localhost:8001.
 
-To look around without a graphics card, run `start.bat demo` or `./start.sh demo`.
-Demo mode draws placeholder pictures, never posts, and keeps its own separate queue.
+`start.bat demo` or `./start.sh demo` shows the app for free, with placeholder pictures that never post.
 
-Press **Make a Reel** and judge a few results before connecting Instagram.
+Press **Make a Reel** and judge a few results before connecting Instagram. The PC must be on when
+Reels are made and posted.
 
 ## Connect Instagram (once)
 
@@ -35,7 +46,7 @@ Press **Make a Reel** and judge a few results before connecting Instagram.
    `instagram_business_basic`, `instagram_business_content_publish` and
    `instagram_business_manage_insights`.
 4. Generate an access token for the account in the app dashboard.
-5. Copy `.env.example` to `.env` and paste the token after `INSTAGRAM_TOKEN=`.
+5. Paste the token into `.env` after `INSTAGRAM_TOKEN=`.
 6. Press **Test connection**.
 
 Meta moves these screens around, so names may differ slightly. Keep the token private:
@@ -60,7 +71,7 @@ with more views, shares and saves, while still trying the rest.
 
 ```
 app/worlds.py     ideas, hooks and captions (edit this to change the niche)
-app/render.py     video model
+app/render.py     paid video service and spending rules
 app/finish.py     crossfades, loop, text, sound
 app/instagram.py  official Instagram API
 app/autopilot.py  making and posting loops

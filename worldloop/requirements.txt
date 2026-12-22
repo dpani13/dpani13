@@ -1,7 +1,6 @@
-# Install PyTorch with GPU support first (the launchers do this for you).
--r requirements-demo.txt
-diffusers>=0.33
-transformers>=4.44
-accelerate>=0.33
-sentencepiece>=0.2
-protobuf>=4.25
+fastapi>=0.110
+uvicorn>=0.29
+pillow>=10.1
+numpy>=1.26
+imageio-ffmpeg>=0.5
+requests>=2.31

@@ -10,7 +10,7 @@ from pathlib import Path
 from .finish import finish
 from .instagram import Instagram, InstagramError
 from .learn import weights
-from .render import FPS, Renderer, quality_warning
+from .render import FPS, Waiting, quality_warning
 from .store import Store
 from .worlds import new_idea
 
@@ -18,7 +18,7 @@ SLOT_GRACE = 3600  # a slot missed by more than an hour (PC off) is skipped, not
 
 
 class Autopilot:
-    def __init__(self, store: Store, ig: Instagram, renderer: Renderer, reels: Path):
+    def __init__(self, store: Store, ig: Instagram, renderer, reels: Path):
         self.store, self.ig, self.renderer, self.reels = store, ig, renderer, reels
         self.last_refresh = self.last_metrics = 0.0
 
@@ -47,8 +47,9 @@ class Autopilot:
         return self.store.add(new_idea(recent, weights(posted, time.time())))
 
     def make_tick(self):
+        queued = self.store.list("queued", oldest_first=True, limit=1)
         s = self.store.settings()
-        if s["make_enabled"]:
+        if s["make_enabled"] and not queued:
             since = self.store.kv_get("make_since", 0)  # failures before it was last switched on don't count
             last = [r for r in self.store.list(limit=3) if r["id"] > since]
             if len(last) == 3 and all(r["status"] == "failed" for r in last):
@@ -58,12 +59,18 @@ class Autopilot:
                 self.add_idea()
         queued = self.store.list("queued", oldest_first=True, limit=1)
         if queued:
-            self.render(queued[0])
+            r = queued[0]
+            try:
+                self.renderer.ready(r["id"], len(r["idea"]["prompts"]))
+            except Waiting as e:
+                self.store.update(r["id"], only_if=("queued",), message=str(e))
+                return
+            self.render(r)
 
     def render(self, reel: dict):
         rid, idea = reel["id"], reel["idea"]
         if not self.store.update(rid, only_if=("queued",), status="rendering",
-                                 message="Loading the video model", progress=0):
+                                 message="Starting", progress=0):
             return
         try:
             shots, total = [], len(idea["prompts"])
@@ -71,10 +78,11 @@ class Autopilot:
                 def progress(p, i=i):
                     self.store.update(rid, progress=round(.9 * (i + p) / total, 3),
                                       message=f"Rendering shot {i + 1} of {total}")
-                shots.append(self.renderer.shot(prompt, idea["seed"] + i, progress))
+                shots.append(self.renderer.shot(rid, i, prompt, idea["seed"] + i, progress))
             warning = next((w for w in map(quality_warning, shots) if w), "")
             self.store.update(rid, message="Adding text and sound", progress=.92)
             finish(shots, idea["hook"], idea["seed"], self.video(rid), FPS)
+            self.renderer.cleanup(rid)
             # A suspicious render always waits for a person, even with approval turned off.
             auto = not self.store.settings()["need_approval"] and not warning and not self.renderer.demo
             self.store.update(rid, status="approved" if auto else "review", progress=1,
