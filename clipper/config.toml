@@ -1,0 +1,31 @@
+# Who to watch. site is "kick" or "twitch"; name is what comes after the slash in their link.
+# Neon openly pays clippers. Check that anyone else you add is fine with clips being reposted.
+creators = [
+  { site = "kick", name = "n3on", show = "N3on" },
+  { site = "kick", name = "adinross", show = "Adin Ross" },
+  { site = "kick", name = "deenthegreat", show = "Deen The Great" },
+  { site = "kick", name = "iceposeidon", show = "Ice Poseidon" },
+  { site = "twitch", name = "kaicenat", show = "Kai Cenat" },
+]
+
+[posting]
+enabled = true                                  # false = only save clips to data/clips
+platforms = ["youtube", "instagram", "tiktok"]
+max_per_day = 10                                # more than this can get accounts flagged as spam
+min_gap_minutes = 20                            # the best waiting clip goes first
+expire_hours = 6                                # older clips are no longer news, so they're skipped
+
+[clips]
+seconds_before = 24                             # chat reacts late, so most of the clip is before the spike
+seconds_after = 8
+sensitivity = 2.5                               # chat must be this many times busier than normal; lower = more clips
+min_chatters = 12                               # and at least this many different people talking within 10 seconds
+cooldown_seconds = 90
+zoom = true                                     # crop the sides a little so the picture is bigger on a phone
+captions = true
+whisper_model = "small"                         # "base" is faster, "medium" is more accurate
+
+# Never recorded: gambling clips get removed by TikTok and can cost you the account.
+skip_words = ["slots", "casino", "gambl", "were-all-in", "poker", "blackjack", "roulette"]
+# Clips where one of these is said are kept but not posted (they get accounts banned).
+hold_words = ["nigg", "fagg", "retard", "rape", "kill myself", "kill yourself", "suicide", "porn"]
