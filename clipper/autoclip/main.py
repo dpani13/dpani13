@@ -75,6 +75,7 @@ class Watcher:
         self.rec.start(live.url)
         listener = asyncio.create_task(self.listen(live, det))
         checked = started = time.time()
+        fails = 0
         try:
             while True:
                 await asyncio.sleep(1)
@@ -92,8 +93,12 @@ class Watcher:
                     if not live or blocked(live, self.cfg["skip_words"]):
                         return
                     if stalled or not self.rec.running():
-                        self.say(f"Recording stopped, reconnecting. {self.rec.error()}")
-                        await asyncio.sleep(5)
+                        # Wait longer each time in a row that nothing at all was recorded.
+                        fails = 0 if self.rec.last_write() > started else fails + 1
+                        wait = min(5 * 2 ** fails, 120)
+                        reason = "No video came through" if fails else "Recording stopped"
+                        self.say(f"{reason}, trying again in {wait} seconds. {self.rec.error()}")
+                        await asyncio.sleep(wait)
                         started = time.time()
                         self.rec.start(live.url)
         finally:
