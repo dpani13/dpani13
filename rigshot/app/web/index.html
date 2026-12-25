@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rigshot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <h1>Rigshot<span class="rec" aria-hidden="true"></span></h1>
+  <p id="mode"></p>
+</header>
+
+<div class="studio">
+  <form class="desk" id="desk">
+    <section>
+      <h2><span>1</span> The shot</h2>
+      <label class="sr" for="subject">Describe the shot</label>
+      <textarea id="subject" rows="3" maxlength="600" placeholder="A woman in a red coat stands on a rooftop at night, city lights behind her, wind in her hair"></textarea>
+      <div class="pic" id="picBox">
+        <input type="file" id="picFile" accept="image/jpeg,image/png,image/webp" hidden>
+        <button type="button" class="ghost" id="picBtn">Start from a picture</button>
+        <span class="hint" id="picHint">Optional. The clip opens on your picture and moves from there.</span>
+        <div class="picked" id="picked" hidden>
+          <img id="picImg" alt="Your start picture">
+          <div><b>Start picture added</b><button type="button" class="link" id="picClear">Remove</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span>2</span> Camera move</h2>
+      <div class="moves" id="moves" role="radiogroup" aria-label="Camera move"></div>
+    </section>
+
+    <section>
+      <h2><span>3</span> Finish</h2>
+      <div class="opt"><span class="lab" id="lookLab">Look</span><div class="chips" id="looks" role="radiogroup" aria-labelledby="lookLab"></div></div>
+      <div class="opt"><span class="lab" id="fmtLab">Shape</span><div class="chips" id="formats" role="radiogroup" aria-labelledby="fmtLab"></div></div>
+      <div class="opt"><span class="lab" id="lenLab">Length</span><div class="chips" id="lengths" role="radiogroup" aria-labelledby="lenLab"></div></div>
+      <div class="opt"><span class="lab" id="spdLab">Speed</span><div class="chips" id="speeds" role="radiogroup" aria-labelledby="spdLab"></div></div>
+    </section>
+
+    <div class="go">
+      <p class="err" id="err" role="alert" hidden></p>
+      <button type="submit" class="roll" id="roll"><i aria-hidden="true"></i>Roll camera</button>
+    </div>
+  </form>
+
+  <main class="out">
+    <section class="stage" id="stage" aria-live="polite"></section>
+    <section class="reel">
+      <h2>Takes <span id="count"></span></h2>
+      <div class="takes" id="takes"></div>
+    </section>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
