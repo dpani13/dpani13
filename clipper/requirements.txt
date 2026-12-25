@@ -1,0 +1,6 @@
+faster-whisper>=1.1
+imageio-ffmpeg>=0.6
+requests>=2.31
+streamlink>=8.0
+upload-post>=2.33
+websockets>=15.0
