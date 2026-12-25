@@ -1,0 +1,11 @@
+anthropic>=2.25
+pyautogui>=0.9.54
+mss>=9.0
+pillow>=10.0
+pyperclip>=1.8
+numpy>=1.26
+# Hotkeys, voice in, voice out. Sidekick still runs (typed requests only) if one of these fails to install.
+pynput>=1.7
+sounddevice>=0.4
+faster-whisper>=1.0
+pyttsx3>=2.90
