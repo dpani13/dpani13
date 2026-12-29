@@ -91,6 +91,42 @@ box.addEventListener("dragover", e => { e.preventDefault(); box.classList.add("d
 box.addEventListener("dragleave", () => box.classList.remove("drag"));
 box.addEventListener("drop", e => { e.preventDefault(); box.classList.remove("drag"); readPicture(e.dataTransfer.files[0]); });
 
+/* ---------- shot list ---------- */
+let plan = null, planAt = null;
+try { plan = JSON.parse(localStorage.getItem(KEY + ".plan") || "null"); } catch (e) {}
+function readPlan(text) {
+  let d;
+  try { d = JSON.parse(text); } catch (e) { throw new Error("That isn't a shot list. Copy it again with the Copy shot list button and paste all of it."); }
+  const shots = Array.isArray(d) ? d : d && d.shots;
+  if (!Array.isArray(shots) || !shots.length) throw new Error("That shot list has no shots in it.");
+  const has = (list, key) => cfg[list].some(x => x.key === key);
+  return { title: String((d && d.title) || "Shot list").slice(0, 80), shots: shots.slice(0, 200).map((s, i) => ({
+    n: Number(s.n) || i + 1, name: String(s.name || "Shot " + (i + 1)).slice(0, 80), subject: String(s.subject || "").slice(0, 600),
+    move: has("moves", s.move) ? s.move : cfg.moves[0].key, look: has("looks", s.look) ? s.look : cfg.looks[0].key,
+    fmt: has("formats", s.fmt) ? s.fmt : cfg.formats[0].key, seconds: cfg.lengths.includes(s.seconds) ? s.seconds : cfg.lengths[0] })) };
+}
+function drawPlan() {
+  const has = !!plan;
+  $("planName").textContent = has ? plan.title + " · " + plan.shots.length + " shots" : "";
+  $("planHint").hidden = has; $("planText").hidden = has; $("planLoad").hidden = has; $("planClear").hidden = !has;
+  const made = new Set(clips.filter(c => c.status === "done").map(c => c.subject));
+  $("planList").replaceChildren(...(has ? plan.shots : []).map(s => el("button", { type: "button",
+    class: made.has(s.subject) ? "shotdone" : null, "aria-current": planAt === s.n ? "true" : null,
+    onclick: () => {
+      planAt = s.n; $("subject").value = s.subject;
+      Object.assign(pick, { move: s.move, look: s.look, fmt: s.fmt, seconds: s.seconds });
+      remember(); drawControls(); setPicture(null); drawPlan();
+    } }, el("i", { text: String(s.n).padStart(2, "0") }), el("b", { text: s.name }), el("small", { text: name("moves", s.move) }))));
+}
+$("planLoad").onclick = () => {
+  const e = $("planErr");
+  try { plan = readPlan($("planText").value); e.hidden = true; $("planText").value = ""; }
+  catch (x) { e.hidden = false; e.textContent = x.message; return; }
+  try { localStorage.setItem(KEY + ".plan", JSON.stringify(plan)); } catch (x) {}
+  drawPlan();
+};
+$("planClear").onclick = () => { plan = null; planAt = null; try { localStorage.removeItem(KEY + ".plan"); } catch (x) {} drawPlan(); };
+
 /* ---------- making clips ---------- */
 function fail(msg) { $("err").hidden = !msg; $("err").textContent = msg || ""; }
 async function roll(settings) {
@@ -194,7 +230,7 @@ function drawTakes() {
     return b;
   }));
 }
-function draw() { drawStage(); drawTakes(); }
+function draw() { drawStage(); drawTakes(); if (cfg && plan) drawPlan(); }
 async function refresh() {
   clearTimeout(timer);
   try {
@@ -210,5 +246,5 @@ async function refresh() {
   try { cfg = await api("/api/state"); }
   catch (e) { fail("Rigshot isn't running. Start it again with start.bat, then reload this page."); return; }
   clips = cfg.clips; selected = clips.length ? clips[0].id : null;
-  drawControls(); draw(); refresh();
+  drawControls(); drawPlan(); if (plan) $("plan").open = true; draw(); refresh();
 })();

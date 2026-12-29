@@ -35,6 +35,13 @@ its clips separate from real ones.
 **Another take** runs the same settings again for a different result. **Reuse settings** puts
 a take's settings back in the form so you can change one thing.
 
+## Working through a scene
+
+Open **Shot list** at the top of the form and paste a shot list: a list of shots, each with a
+description, camera move, look, shape and length. Press a shot to fill in the form, then
+**Roll camera**. Shots you have already made get a tick. The list stays in your browser
+until you remove it.
+
 ## How fast it is
 
 **Fast draft** renders a smaller picture in fewer passes; **Full quality** is sharper and

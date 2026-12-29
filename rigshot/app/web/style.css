@@ -48,6 +48,22 @@ textarea:focus { border-color: var(--tungsten); outline: none; }
 .picked div { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .pic.drag { outline: 2px dashed var(--tungsten); outline-offset: 6px; border-radius: 8px; }
 
+/* shot list */
+.plan { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+.plan summary { cursor: pointer; font: 700 18px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
+.plan summary span { font: 400 12px/1 var(--mono); color: var(--muted); text-transform: none; letter-spacing: 0; margin-left: 6px; }
+.plan[open] { display: flex; flex-direction: column; gap: 10px; }
+.plan textarea { min-height: 60px; background: var(--panel); font: 12px/1.4 var(--mono); }
+.planrow { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.planlist { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; }
+.planlist:empty { display: none; }
+.planlist button { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.planlist button:hover { border-color: var(--muted); }
+.planlist button[aria-current="true"] { border-color: var(--tungsten); box-shadow: 0 0 0 1px var(--tungsten); }
+.planlist i { font: 500 12px/1 var(--mono); color: var(--muted); font-style: normal; }
+.planlist small { font: 400 11px/1 var(--mono); color: var(--muted); text-transform: uppercase; white-space: nowrap; }
+.planlist .shotdone b::after { content: " ✓"; color: var(--tungsten); }
+
 /* camera moves */
 .moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
 .move { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 6px 8px; text-align: left; display: flex; flex-direction: column; gap: 6px; }

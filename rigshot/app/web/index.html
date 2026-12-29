@@ -17,6 +17,19 @@
 
 <div class="studio">
   <form class="desk" id="desk">
+    <details class="plan" id="plan">
+      <summary>Shot list <span id="planName"></span></summary>
+      <p class="hint" id="planHint">Paste a shot list to work through a scene one shot at a time. Pressing a shot fills in the form below.</p>
+      <div class="planlist" id="planList"></div>
+      <label class="sr" for="planText">Shot list</label>
+      <textarea id="planText" rows="3" placeholder="Paste a shot list here"></textarea>
+      <div class="planrow">
+        <button type="button" class="ghost" id="planLoad">Use this shot list</button>
+        <button type="button" class="link" id="planClear" hidden>Remove shot list</button>
+      </div>
+      <p class="err" id="planErr" role="alert" hidden></p>
+    </details>
+
     <section>
       <h2><span>1</span> The shot</h2>
       <label class="sr" for="subject">Describe the shot</label>
