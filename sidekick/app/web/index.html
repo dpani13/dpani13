@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidekick</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="side">
+  <div class="brand"><span class="mark"></span>Sidekick</div>
+  <button id="new" class="primary">New chat</button>
+  <nav id="chats"></nav>
+  <div class="settings">
+    <label class="switch"><input type="checkbox" id="web"><span>Internet access</span></label>
+    <p id="web-note"></p>
+    <p id="budget-note"></p>
+  </div>
+</aside>
+
+<main>
+  <section id="setup" hidden>
+    <h1>One thing before we start</h1>
+    <p id="setup-text"></p>
+    <form id="key-form">
+      <input id="key" type="password" autocomplete="off" placeholder="sk-ant-..." aria-label="Anthropic API key">
+      <button class="primary">Save and continue</button>
+    </form>
+    <p class="hint">Get a key at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>.
+      It is stored only in the <code>.env</code> file in Sidekick's folder on this computer.
+      If you signed in with <code>ant auth login</code>, Sidekick uses that and needs no key.</p>
+    <button id="retry" class="quiet">Try again</button>
+  </section>
+
+  <section id="talk" hidden>
+    <div id="log"></div>
+    <div id="banner" hidden></div>
+    <div id="made" hidden></div>
+    <form id="composer">
+      <div id="attached"></div>
+      <div class="row">
+        <label class="attach" title="Attach a file">+<input type="file" id="file" multiple hidden></label>
+        <textarea id="text" rows="1" placeholder="What do you want done?"></textarea>
+        <button id="send" class="primary">Send</button>
+        <button id="stop" type="button" class="quiet" hidden>Stop</button>
+      </div>
+    </form>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
